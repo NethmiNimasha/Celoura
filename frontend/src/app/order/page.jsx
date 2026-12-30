@@ -93,6 +93,34 @@ const STANDARD_SIZES = {
   XL: { bust: "40", waist: "33", hip: "43", shoulder: "15.5", blouseLength: "15.5", lehengaLength: "42.5" },
 };
 
+const SRI_LANKAN_DISTRICTS = [
+  "Ampara",
+  "Anuradhapura",
+  "Badulla",
+  "Batticaloa",
+  "Colombo",
+  "Galle",
+  "Gampaha",
+  "Hambantota",
+  "Jaffna",
+  "Kalutara",
+  "Kandy",
+  "Kegalle",
+  "Kilinochchi",
+  "Kurunegala",
+  "Mannar",
+  "Matale",
+  "Matara",
+  "Monaragala",
+  "Mullaitivu",
+  "Nuwara Eliya",
+  "Polonnaruwa",
+  "Puttalam",
+  "Ratnapura",
+  "Trincomalee",
+  "Vavuniya",
+];
+
 function OrderFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -152,6 +180,9 @@ function OrderFormContent() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [eventDate, setEventDate] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [district, setDistrict] = useState("");
+  const [postalCode, setPostalCode] = useState("");
   const [specialNotes, setSpecialNotes] = useState("");
   const [referenceFile, setReferenceFile] = useState(null);
 
@@ -244,6 +275,7 @@ function OrderFormContent() {
     if (user.name) setCustomerName(user.name);
     if (user.phone) setCustomerPhone(user.phone);
     if (user.email) setCustomerEmail(user.email);
+    if (user.address) setDeliveryAddress(user.address);
 
     const userMeasKey = `celoura_measurements_${user.email}`;
     const savedM = typeof window !== "undefined" ? localStorage.getItem(userMeasKey) : null;
@@ -383,6 +415,13 @@ function OrderFormContent() {
         errs.customerEmail = "Please enter a valid email address";
       }
       if (!eventDate) errs.eventDate = "Please choose your event / target delivery date";
+      if (!deliveryAddress.trim()) errs.deliveryAddress = "Delivery address is required";
+      if (!district) errs.district = "Please select your district";
+      if (!postalCode.trim()) {
+        errs.postalCode = "Postal code is required";
+      } else if (!/^\d{5}$/.test(postalCode.trim())) {
+        errs.postalCode = "Please enter a valid 5-digit postal code (e.g. 10100)";
+      }
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -419,6 +458,9 @@ function OrderFormContent() {
         customerName,
         customerPhone,
         customerEmail,
+        deliveryAddress: deliveryAddress.trim(),
+        district,
+        postalCode: postalCode.trim(),
         designTitle: finalDesignTitle,
         designId: selectedDesign?.isCustomUpload ? "CEL-CUSTOM-UPLOAD" : (selectedDesign ? selectedDesign.id : "CEL-CUSTOM"),
         designImage: customDesignImage || selectedDesign?.image || "/images/hero-model.jpg",
@@ -1485,6 +1527,53 @@ function OrderFormContent() {
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                 />
                 {errors.eventDate && <p className="text-[11px] text-red-400 mt-0.5">{errors.eventDate}</p>}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs text-zinc-300 font-medium block mb-1">
+                  Delivery Address *
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Street address, City, Sri Lanka"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                />
+                {errors.deliveryAddress && <p className="text-[11px] text-red-400 mt-0.5">{errors.deliveryAddress}</p>}
+              </div>
+
+              <div>
+                <label className="text-xs text-zinc-300 font-medium block mb-1">
+                  District *
+                </label>
+                <select
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="">Select District</option>
+                  {SRI_LANKAN_DISTRICTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                {errors.district && <p className="text-[11px] text-red-400 mt-0.5">{errors.district}</p>}
+              </div>
+
+              <div>
+                <label className="text-xs text-zinc-300 font-medium block mb-1">
+                  Postal Code *
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 10100"
+                  value={postalCode}
+                  onChange={(e) => setPostalCode(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                />
+                {errors.postalCode && <p className="text-[11px] text-red-400 mt-0.5">{errors.postalCode}</p>}
               </div>
             </div>
 

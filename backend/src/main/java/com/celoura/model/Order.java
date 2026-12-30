@@ -20,6 +20,12 @@ public class Order {
     @Column(nullable = false)
     private String customerEmail;
 
+    @Column(length = 1000)
+    private String deliveryAddress;
+
+    private String district;
+    private String postalCode;
+
     private String designId;
     private String designTitle;
     private String garmentCategory;
@@ -72,6 +78,15 @@ public class Order {
 
     public String getCustomerEmail() { return customerEmail; }
     public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
+
+    public String getDeliveryAddress() { return deliveryAddress; }
+    public void setDeliveryAddress(String deliveryAddress) { this.deliveryAddress = deliveryAddress; }
+
+    public String getDistrict() { return district; }
+    public void setDistrict(String district) { this.district = district; }
+
+    public String getPostalCode() { return postalCode; }
+    public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
 
     public String getDesignId() { return designId; }
     public void setDesignId(String designId) { this.designId = designId; }

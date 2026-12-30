@@ -88,6 +88,9 @@ public class OrderService {
         if (updated.getCustomerName() != null) existing.setCustomerName(updated.getCustomerName());
         if (updated.getCustomerPhone() != null) existing.setCustomerPhone(updated.getCustomerPhone());
         if (updated.getCustomerEmail() != null) existing.setCustomerEmail(updated.getCustomerEmail());
+        if (updated.getDeliveryAddress() != null) existing.setDeliveryAddress(updated.getDeliveryAddress());
+        if (updated.getDistrict() != null) existing.setDistrict(updated.getDistrict());
+        if (updated.getPostalCode() != null) existing.setPostalCode(updated.getPostalCode());
         if (updated.getDesignTitle() != null) existing.setDesignTitle(updated.getDesignTitle());
         if (updated.getGarmentCategory() != null) existing.setGarmentCategory(updated.getGarmentCategory());
         if (updated.getColour() != null) existing.setColour(updated.getColour());

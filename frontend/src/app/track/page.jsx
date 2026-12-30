@@ -335,6 +335,24 @@ function TrackContent() {
                     <span className="text-zinc-500">Email Address:</span>
                     <span className="text-zinc-200">{selectedOrder.customerEmail}</span>
                   </div>
+                  {selectedOrder.deliveryAddress && (
+                    <div className="flex justify-between gap-4">
+                      <span className="text-zinc-500 shrink-0">Delivery Address:</span>
+                      <span className="text-zinc-200 text-right">{selectedOrder.deliveryAddress}</span>
+                    </div>
+                  )}
+                  {selectedOrder.district && (
+                    <div className="flex justify-between">
+                      <span className="text-zinc-500">District:</span>
+                      <span className="text-zinc-200">{selectedOrder.district}</span>
+                    </div>
+                  )}
+                  {selectedOrder.postalCode && (
+                    <div className="flex justify-between">
+                      <span className="text-zinc-500">Postal Code:</span>
+                      <span className="text-zinc-200">{selectedOrder.postalCode}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between border-t border-zinc-800 pt-2">
                     <span className="text-zinc-500">Estimated Total Quote:</span>
                     <strong className="font-cinzel text-sm text-amber-400">
