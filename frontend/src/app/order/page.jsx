@@ -28,7 +28,9 @@ import {
   Camera,
   Trash2,
   ImageIcon,
-  CreditCard
+  CreditCard,
+  Landmark,
+  Copy
 } from "lucide-react";
 import { 
   getSavedDesigns,
@@ -121,6 +123,21 @@ const SRI_LANKAN_DISTRICTS = [
   "Vavuniya",
 ];
 
+const BANK_ACCOUNTS = [
+  {
+    bank: "BOC",
+    accountNumber: "3224096",
+    accountName: "TM Sanjeewani Fernando",
+    branch: "Seeduwa",
+  },
+  {
+    bank: "Commercial Bank",
+    accountNumber: "8020123273",
+    accountName: "TM Sanjeewani Fernando",
+    branch: "Seeduwa",
+  },
+];
+
 function OrderFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -185,6 +202,13 @@ function OrderFormContent() {
   const [postalCode, setPostalCode] = useState("");
   const [specialNotes, setSpecialNotes] = useState("");
   const [referenceFile, setReferenceFile] = useState(null);
+
+  // Payment method state
+  const [paymentMethod, setPaymentMethod] = useState("bank_deposit");
+  const [paymentSlip, setPaymentSlip] = useState(null);
+  const [paymentSlipName, setPaymentSlipName] = useState("");
+  const [copiedField, setCopiedField] = useState(null);
+  const paymentSlipInputRef = useRef(null);
 
   // Errors state
   const [errors, setErrors] = useState({});
@@ -257,6 +281,57 @@ function OrderFormContent() {
     }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+  };
+
+  const handleCopyBankDetail = async (key, value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+    }
+  };
+
+  const handlePaymentSlipFile = (file) => {
+    if (!file) return;
+    const isValidType =
+      file.type === "application/pdf" ||
+      (file.type && file.type.startsWith("image/"));
+    if (!isValidType) {
+      setErrors((prev) => ({
+        ...prev,
+        paymentSlip: "Please upload a JPG, PNG, or PDF transfer receipt slip.",
+      }));
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setErrors((prev) => ({
+        ...prev,
+        paymentSlip: "Receipt slip must be under 10MB.",
+      }));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setPaymentSlip(e.target.result);
+      setPaymentSlipName(file.name);
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.paymentSlip;
+        return copy;
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleClearPaymentSlip = () => {
+    setPaymentSlip(null);
+    setPaymentSlipName("");
+    if (paymentSlipInputRef.current) {
+      paymentSlipInputRef.current.value = "";
     }
   };
 
@@ -422,6 +497,9 @@ function OrderFormContent() {
       } else if (!/^\d{5}$/.test(postalCode.trim())) {
         errs.postalCode = "Please enter a valid 5-digit postal code (e.g. 10100)";
       }
+      if (paymentMethod === "bank_deposit" && !paymentSlip) {
+        errs.paymentSlip = "Please upload your bank transfer receipt slip";
+      }
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -475,7 +553,13 @@ function OrderFormContent() {
         status: "Pending",
         totalAmount: estimatedTotal,
         depositPaid: 0,
-        paymentStatus: "Pending Consultation / Pay at Atelier",
+        paymentMethod: paymentMethod === "bank_deposit" ? "Direct Bank Deposit" : "Pay at Atelier",
+        paymentStatus:
+          paymentMethod === "bank_deposit"
+            ? "Slip Uploaded (Pending Verification)"
+            : "Pending Consultation / Pay at Atelier",
+        paymentSlip: paymentMethod === "bank_deposit" ? paymentSlip : null,
+        paymentSlipName: paymentMethod === "bank_deposit" ? paymentSlipName : null,
         eventDate,
         orderDate: new Date().toISOString().split("T")[0],
         estimatedCompletion: eventDate,
@@ -1679,6 +1763,200 @@ function OrderFormContent() {
                 <p><strong className="text-zinc-500">Neckline:</strong> {neckline || "Standard / As in Design"}</p>
                 <p><strong className="text-zinc-500">Sleeve:</strong> {sleeve || "Standard / As in Design"}</p>
               </div>
+            </div>
+
+            {/* Payment Method Section */}
+            <div className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("bank_deposit")}
+                  className={`rounded-2xl border p-4 text-left transition-all flex items-center gap-3.5 ${
+                    paymentMethod === "bank_deposit"
+                      ? "border-amber-400 bg-amber-500/10 shadow-gold-sm"
+                      : "border-zinc-800 bg-zinc-950/70 hover:border-zinc-700"
+                  }`}
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+                    <Landmark className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <strong className="text-sm font-bold text-white block">
+                      Direct Bank Deposit
+                    </strong>
+                    <span className="text-xs text-zinc-400">
+                      Transfer manually and upload payment slip
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod("atelier");
+                    setErrors((prev) => {
+                      const copy = { ...prev };
+                      delete copy.paymentSlip;
+                      return copy;
+                    });
+                  }}
+                  className={`rounded-2xl border p-4 text-left transition-all flex items-center gap-3.5 ${
+                    paymentMethod === "atelier"
+                      ? "border-amber-400 bg-amber-500/10 shadow-gold-sm"
+                      : "border-zinc-800 bg-zinc-950/70 hover:border-zinc-700"
+                  }`}
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-amber-300">
+                    <CreditCard className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <strong className="text-sm font-bold text-white block">
+                      Pay at Atelier
+                    </strong>
+                    <span className="text-xs text-zinc-400">
+                      Pay deposit during consultation at Akuressa boutique
+                    </span>
+                  </div>
+                </button>
+              </div>
+
+              {paymentMethod === "bank_deposit" && (
+                <div className="rounded-2xl border border-dashed border-amber-500/40 bg-zinc-950/80 p-5 space-y-4">
+                  <h4 className="font-cinzel text-center text-sm font-bold uppercase tracking-widest text-white">
+                    Bank Accounts
+                  </h4>
+
+                  <div className="space-y-3">
+                    {BANK_ACCOUNTS.map((acc) => {
+                      const numKey = `${acc.bank}-number`;
+                      const nameKey = `${acc.bank}-name`;
+                      return (
+                        <div
+                          key={acc.bank}
+                          className="rounded-xl border border-amber-500/25 bg-black/60 p-4 space-y-2 text-xs"
+                        >
+                          <div className="font-cinzel text-sm font-bold text-amber-400">
+                            {acc.bank}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-zinc-300">
+                              <strong className="text-white">Account Number:</strong>{" "}
+                              {acc.accountNumber}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyBankDetail(numKey, acc.accountNumber)}
+                              title="Copy Account Number"
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-amber-400 hover:bg-amber-500/10 transition-colors"
+                            >
+                              {copiedField === numKey ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  <span className="text-emerald-400">Copied</span>
+                                </>
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-zinc-300">
+                              <strong className="text-white">Account Name:</strong>{" "}
+                              {acc.accountName}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyBankDetail(nameKey, acc.accountName)}
+                              title="Copy Account Name"
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-amber-400 hover:bg-amber-500/10 transition-colors"
+                            >
+                              {copiedField === nameKey ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  <span className="text-emerald-400">Copied</span>
+                                </>
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+
+                          <p className="text-zinc-300">
+                            <strong className="text-white">Branch:</strong> {acc.branch}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Upload Transfer Receipt Slip */}
+                  <div className="space-y-2 pt-1">
+                    <label className="text-xs font-bold uppercase tracking-wider text-zinc-200 block">
+                      Upload Transfer Receipt Slip (JPG/PNG/PDF) *
+                    </label>
+                    <input
+                      ref={paymentSlipInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => handlePaymentSlipFile(e.target.files?.[0])}
+                    />
+
+                    {!paymentSlip ? (
+                      <button
+                        type="button"
+                        onClick={() => paymentSlipInputRef.current?.click()}
+                        className="w-full rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/50 hover:border-amber-400/70 hover:bg-amber-500/5 transition-all p-7 text-center flex flex-col items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <UploadCloud className="h-8 w-8 text-amber-400" />
+                        <span className="text-xs font-semibold text-white">
+                          Click to select slip receipt
+                        </span>
+                        <span className="text-[11px] text-zinc-500">
+                          JPG, PNG or PDF up to 10MB
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="rounded-2xl border border-amber-500/40 bg-black/70 p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {paymentSlip.startsWith("data:image/") ? (
+                            <img
+                              src={paymentSlip}
+                              alt="Payment Slip Preview"
+                              className="h-12 w-12 rounded-lg object-cover border border-amber-400/50 shrink-0"
+                            />
+                          ) : (
+                            <div className="h-12 w-12 rounded-lg bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+                              <FileCheck className="h-6 w-6 text-amber-400" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold text-white block truncate">
+                              {paymentSlipName}
+                            </span>
+                            <span className="text-[11px] text-emerald-400">
+                              Receipt slip attached
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleClearPaymentSlip}
+                          className="rounded-full p-2 text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+                          title="Remove receipt slip"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                    {errors.paymentSlip && (
+                      <p className="text-[11px] text-red-400">{errors.paymentSlip}</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Missing Fields Error Alert */}

@@ -101,6 +101,9 @@ public class OrderService {
         if (updated.getStatus() != null) existing.setStatus(updated.getStatus());
         if (updated.getTotalAmount() != null) existing.setTotalAmount(updated.getTotalAmount());
         if (updated.getDepositPaid() != null) existing.setDepositPaid(updated.getDepositPaid());
+        if (updated.getPaymentMethod() != null) existing.setPaymentMethod(updated.getPaymentMethod());
+        if (updated.getPaymentSlip() != null) existing.setPaymentSlip(updated.getPaymentSlip());
+        if (updated.getPaymentSlipName() != null) existing.setPaymentSlipName(updated.getPaymentSlipName());
         if (updated.getPaymentStatus() != null) existing.setPaymentStatus(updated.getPaymentStatus());
         if (updated.getEventDate() != null) existing.setEventDate(updated.getEventDate());
         if (updated.getEstimatedCompletion() != null) existing.setEstimatedCompletion(updated.getEstimatedCompletion());

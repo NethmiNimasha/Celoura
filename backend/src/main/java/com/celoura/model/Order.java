@@ -40,7 +40,13 @@ public class Order {
 
     private BigDecimal totalAmount;
     private BigDecimal depositPaid = BigDecimal.ZERO;
+    private String paymentMethod = "Direct Bank Deposit";
     private String paymentStatus = "Unpaid"; // Unpaid, Deposit Paid, Fully Paid
+
+    @Column(columnDefinition = "TEXT")
+    private String paymentSlip;
+
+    private String paymentSlipName;
 
     private LocalDate eventDate;
     private LocalDate orderDate = LocalDate.now();
@@ -123,6 +129,15 @@ public class Order {
 
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPaymentSlip() { return paymentSlip; }
+    public void setPaymentSlip(String paymentSlip) { this.paymentSlip = paymentSlip; }
+
+    public String getPaymentSlipName() { return paymentSlipName; }
+    public void setPaymentSlipName(String paymentSlipName) { this.paymentSlipName = paymentSlipName; }
 
     public LocalDate getEventDate() { return eventDate; }
     public void setEventDate(LocalDate eventDate) { this.eventDate = eventDate; }
