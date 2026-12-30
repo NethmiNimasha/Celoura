@@ -1329,6 +1329,9 @@ export default function AdminPortal() {
                 <p><strong>Phone:</strong> {selectedOrderDetails.customerPhone}</p>
                 <p><strong>Email:</strong> {selectedOrderDetails.customerEmail}</p>
                 <p><strong>Event Date:</strong> {selectedOrderDetails.eventDate}</p>
+                <p><strong>Delivery Address:</strong> {selectedOrderDetails.deliveryAddress || "Not provided"}</p>
+                <p><strong>District:</strong> {selectedOrderDetails.district || "Not provided"}</p>
+                <p><strong>Postal Code:</strong> {selectedOrderDetails.postalCode || "Not provided"}</p>
               </div>
 
               <div className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
@@ -1408,6 +1411,61 @@ export default function AdminPortal() {
                     {isRecordingPayment ? "Recording..." : "Save Deposit"}
                   </button>
                 </div>
+              )}
+            </div>
+
+            {/* Submitted Payment Slip Receipt */}
+            <div className="rounded-2xl border border-amber-500/30 bg-zinc-950 p-4 mb-6">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-bold text-amber-300 text-xs uppercase tracking-wider">
+                  Submitted Payment Slip Receipt
+                </span>
+                {selectedOrderDetails.paymentMethod && (
+                  <span className="text-[10px] font-semibold text-zinc-400">
+                    Method: <strong className="text-zinc-200">{selectedOrderDetails.paymentMethod}</strong>
+                  </span>
+                )}
+              </div>
+
+              {selectedOrderDetails.paymentSlip ? (
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  {selectedOrderDetails.paymentSlip.startsWith("data:image/") ? (
+                    <div className="relative aspect-[4/3] w-48 shrink-0 rounded-xl overflow-hidden border border-amber-400/50 shadow-gold-sm bg-black">
+                      <img
+                        src={selectedOrderDetails.paymentSlip}
+                        alt="Submitted Payment Slip"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-24 w-48 shrink-0 rounded-xl border border-amber-400/40 bg-black/60 flex flex-col items-center justify-center gap-1 text-amber-300">
+                      <FileText className="h-7 w-7" />
+                      <span className="text-[11px] font-semibold">PDF Receipt</span>
+                    </div>
+                  )}
+
+                  <div className="text-xs text-zinc-300 space-y-2 flex-1 min-w-0">
+                    <p className="truncate">
+                      <strong className="text-white">File:</strong>{" "}
+                      {selectedOrderDetails.paymentSlipName || "payment-slip"}
+                    </p>
+                    <p>
+                      <strong className="text-white">Status:</strong>{" "}
+                      <span className="text-amber-300">{selectedOrderDetails.paymentStatus || "Slip Uploaded"}</span>
+                    </p>
+                    <a
+                      href={selectedOrderDetails.paymentSlip}
+                      download={selectedOrderDetails.paymentSlipName || "payment-slip"}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/10 px-3.5 py-1.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20 transition-colors"
+                    >
+                      <span>Download Slip Receipt</span>
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500">
+                  No bank transfer slip uploaded for this order.
+                </p>
               )}
             </div>
 
