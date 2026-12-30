@@ -125,16 +125,10 @@ const SRI_LANKAN_DISTRICTS = [
 
 const BANK_ACCOUNTS = [
   {
-    bank: "BOC",
-    accountNumber: "3224096",
-    accountName: "TM Sanjeewani Fernando",
-    branch: "Seeduwa",
-  },
-  {
-    bank: "Commercial Bank",
-    accountNumber: "8020123273",
-    accountName: "TM Sanjeewani Fernando",
-    branch: "Seeduwa",
+    bank: "Bank of Ceylon",
+    accountNumber: "9953783",
+    accountName: "N P G N NIMASHA",
+    branch: "Makandura Branch (267)",
   },
 ];
 
@@ -1675,26 +1669,6 @@ function OrderFormContent() {
               />
             </div>
 
-            {/* Design Reference Upload Simulation */}
-            <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-950/60 p-5 text-center">
-              <UploadCloud className="mx-auto h-8 w-8 text-amber-400/80 mb-2" />
-              <p className="text-xs text-zinc-300 font-medium">
-                Upload Custom Sketch or Inspiration Reference (Optional)
-              </p>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                PNG, JPG or PDF up to 10MB
-              </p>
-              <input
-                type="file"
-                accept="image/*,.pdf"
-                onChange={(e) => setReferenceFile(e.target.files?.[0]?.name || null)}
-                className="mt-3 text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-amber-400 file:text-black hover:file:bg-amber-300"
-              />
-              {referenceFile && (
-                <p className="mt-2 text-xs text-amber-300">Selected file: {referenceFile}</p>
-              )}
-            </div>
-
             {/* Transparent Order Summary Card */}
             <div className="rounded-2xl border border-amber-500/30 bg-zinc-950 p-6 space-y-3">
               <h3 className="font-cinzel text-base font-bold text-white flex items-center justify-between">
@@ -1828,11 +1802,11 @@ function OrderFormContent() {
 
                   <div className="space-y-3">
                     {BANK_ACCOUNTS.map((acc) => {
-                      const numKey = `${acc.bank}-number`;
-                      const nameKey = `${acc.bank}-name`;
+                      const numKey = `${acc.accountNumber}-number`;
+                      const nameKey = `${acc.accountNumber}-name`;
                       return (
                         <div
-                          key={acc.bank}
+                          key={`${acc.bank}-${acc.accountNumber}`}
                           className="rounded-xl border border-amber-500/25 bg-black/60 p-4 space-y-2 text-xs"
                         >
                           <div className="font-cinzel text-sm font-bold text-amber-400">
