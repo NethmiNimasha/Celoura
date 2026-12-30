@@ -74,12 +74,28 @@ export function getSavedOrders() {
   }
 }
 
+function stripLargeDataUrls(order) {
+  if (!order || typeof order !== "object") return order;
+  const copy = { ...order };
+  for (const key of ["paymentSlip", "customReferenceImage", "designImage"]) {
+    if (typeof copy[key] === "string" && copy[key].startsWith("data:") && copy[key].length > 32768) {
+      copy[key] = null;
+    }
+  }
+  return copy;
+}
+
 export function saveOrders(orders) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem("celoura_orders", JSON.stringify(orders));
   } catch (e) {
-    console.error(e);
+    try {
+      const compact = Array.isArray(orders) ? orders.map(stripLargeDataUrls) : orders;
+      localStorage.setItem("celoura_orders", JSON.stringify(compact));
+    } catch (retryErr) {
+      console.warn("Unable to cache orders in localStorage (quota exceeded):", retryErr);
+    }
   }
 }
 
