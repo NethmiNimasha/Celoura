@@ -37,7 +37,8 @@ import {
   Building2,
   Check,
   Star,
-  CreditCard
+  CreditCard,
+  FileText
 } from "lucide-react";
 import { 
   getSavedOrders, 
