@@ -7,6 +7,7 @@
   "/dashboard/page": "app/dashboard/page.js",
   "/order/page": "app/order/page.js",
   "/page": "app/page.js",
+  "/product/[id]/page": "app/product/[id]/page.js",
   "/profile/page": "app/profile/page.js",
   "/recommendations/page": "app/recommendations/page.js",
   "/signin/page": "app/signin/page.js",

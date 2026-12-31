@@ -153,9 +153,9 @@ export default function HomePage() {
     const itemRating = ratingData.rating || 5.0;
 
     return (
-      <div
+      <Link
         key={`${badgeLabel}-${item.id}`}
-        onClick={() => setSelectedDesignModal(item)}
+        href={`/product/${encodeURIComponent(item.id)}`}
         className="group flex flex-col justify-between rounded-2xl border border-zinc-800/90 bg-[#0d0d12] overflow-hidden transition-all duration-300 hover:border-amber-400/50 hover:shadow-[0_12px_35px_rgba(212,175,55,0.12)] cursor-pointer"
       >
         <div>
@@ -209,7 +209,7 @@ export default function HomePage() {
             <ChevronRight className="h-4 w-4 stroke-[2.5]" />
           </span>
         </div>
-      </div>
+      </Link>
     );
   };
 
@@ -565,7 +565,7 @@ export default function HomePage() {
                       : "Custom Tailored to Order"}
                   </p>
                   <Link
-                    href={spotlightDesign ? `/order?design=${spotlightDesign.id}` : "/order"}
+                    href={spotlightDesign ? `/product/${encodeURIComponent(spotlightDesign.id)}` : "/order"}
                     className="btn-gold inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-gold-md"
                   >
                     <span>ORDER NOW</span>
