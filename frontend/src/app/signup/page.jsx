@@ -88,7 +88,7 @@ function SignUpContent() {
         if (data.role === "ROLE_ADMIN" || signupEmail.toLowerCase().includes("admin")) {
           router.push("/admin");
         } else {
-          router.push(redirectUrl || "/order");
+          router.push(redirectUrl || "/");
         }
       }, 700);
     } catch (err) {
@@ -131,7 +131,7 @@ function SignUpContent() {
           if (data.role === "ROLE_ADMIN" || signinEmail.toLowerCase().includes("admin")) {
             router.push("/admin");
           } else {
-            router.push(redirectUrl || "/order");
+            router.push(redirectUrl || "/");
           }
         }, 600);
       }

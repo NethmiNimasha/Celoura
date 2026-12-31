@@ -65,7 +65,7 @@ function SignInContent() {
           if (data.role === "ROLE_ADMIN" || email.toLowerCase().includes("admin")) {
             router.push("/admin");
           } else {
-            router.push(redirectUrl || "/order");
+            router.push(redirectUrl || "/");
           }
         }, 600);
       }
