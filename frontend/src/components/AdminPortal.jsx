@@ -49,7 +49,11 @@ import {
   getSavedReviews,
   saveReviews,
   ORDER_STATUSES,
-  BUSINESS_INFO
+  BUSINESS_INFO,
+  STOCK_SIZES,
+  DEFAULT_SIZE_STOCK,
+  parseSizeStock,
+  getTotalStock
 } from "../lib/celouraData";
 import { 
   getStoredUser, 
@@ -180,6 +184,7 @@ export default function AdminPortal() {
     featured: true,
     customizable: false,
     description: "",
+    sizeStock: { ...DEFAULT_SIZE_STOCK },
   });
 
   useEffect(() => {
@@ -412,12 +417,14 @@ export default function AdminPortal() {
 
     setIsSubmittingDesign(true);
     const finalImage = designImages[0] || designImagePreview || newDesign.image || "/images/frock-evening.jpg";
+    const normalizedSizeStock = parseSizeStock(newDesign.sizeStock);
     const formattedDesign = {
       ...newDesign,
       id: newDesign.id || `CEL-DSG-${Math.floor(10 + Math.random() * 90)}`,
       image: finalImage,
       image2: designImages[1] || null,
       image3: designImages[2] || null,
+      sizeStock: JSON.stringify(normalizedSizeStock),
       priceFormatted: `LKR ${Number(newDesign.price).toLocaleString()}`,
     };
 
@@ -453,6 +460,7 @@ export default function AdminPortal() {
       featured: true,
       customizable: false,
       description: "",
+      sizeStock: { ...DEFAULT_SIZE_STOCK },
     });
     showToast("success", `New design "${formattedDesign.title}" published!`);
   };
@@ -472,7 +480,10 @@ export default function AdminPortal() {
   };
 
   const handleOpenEditDesign = (design) => {
-    setEditingDesign({ ...design });
+    setEditingDesign({
+      ...design,
+      sizeStock: parseSizeStock(design.sizeStock),
+    });
     setEditImagePreview(design.image);
     setIsEditDesignOpen(true);
   };
@@ -497,9 +508,11 @@ export default function AdminPortal() {
 
     setIsUpdatingDesign(true);
     const finalImage = editImagePreview || editingDesign.image || "/images/hero-model.jpg";
+    const normalizedSizeStock = parseSizeStock(editingDesign.sizeStock);
     const formattedDesign = {
       ...editingDesign,
       image: finalImage,
+      sizeStock: JSON.stringify(normalizedSizeStock),
       priceFormatted: `LKR ${Number(editingDesign.price).toLocaleString()}`,
     };
 
@@ -920,8 +933,43 @@ export default function AdminPortal() {
                     <p className="text-xs text-zinc-400 mt-2 line-clamp-2">{design.description}</p>
                     <div className="mt-3 text-[11px] text-zinc-400 space-y-1">
                       <p><strong>Fabric:</strong> {design.fabric}</p>
-                      <p><strong>Embroidery:</strong> {design.embroidery}</p>
+                      {design.color && <p><strong>Colour:</strong> {design.color}</p>}
                     </div>
+
+                    {/* Stock Count by Size */}
+                    {(() => {
+                      const stockMap = parseSizeStock(design.sizeStock);
+                      const total = getTotalStock(design.sizeStock);
+                      return (
+                        <div className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="font-bold uppercase tracking-wider text-amber-300">
+                              Stock by Size
+                            </span>
+                            <span className={`font-bold ${total > 0 ? "text-emerald-400" : "text-red-400"}`}>
+                              Total: {total}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {STOCK_SIZES.map((sz) => {
+                              const qty = stockMap[sz] || 0;
+                              return (
+                                <span
+                                  key={sz}
+                                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold border ${
+                                    qty > 0
+                                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                      : "border-zinc-800 bg-zinc-900 text-zinc-500"
+                                  }`}
+                                >
+                                  {sz}: {qty}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="pt-4 border-t border-zinc-800 flex items-center justify-between mt-4">
@@ -1795,6 +1843,43 @@ export default function AdminPortal() {
                 </div>
               </div>
 
+              {/* Stock Count by Size (Add Modal) */}
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-zinc-200 font-bold uppercase tracking-wider text-[11px]">
+                    Stock Count by Size
+                  </label>
+                  <span className="text-[11px] font-bold text-amber-300">
+                    Total Stock: {getTotalStock(newDesign.sizeStock)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                  {STOCK_SIZES.map((sz) => (
+                    <div key={sz} className="space-y-1">
+                      <label className="block text-center text-[10px] font-bold text-amber-300">
+                        {sz}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newDesign.sizeStock?.[sz] ?? 0}
+                        onChange={(e) => {
+                          const val = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                          setNewDesign((prev) => ({
+                            ...prev,
+                            sizeStock: {
+                              ...parseSizeStock(prev.sizeStock),
+                              [sz]: val,
+                            },
+                          }));
+                        }}
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-1.5 py-1.5 text-center text-xs text-white focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* Description */}
               <div>
                 <label className="text-zinc-300 block mb-1 font-medium">Description</label>
@@ -2056,6 +2141,43 @@ export default function AdminPortal() {
                     placeholder="e.g. Obsidian Black & Imperial Gold"
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
                   />
+                </div>
+              </div>
+
+              {/* Stock Count by Size (Edit Modal) */}
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-zinc-200 font-bold uppercase tracking-wider text-[11px]">
+                    Stock Count by Size
+                  </label>
+                  <span className="text-[11px] font-bold text-amber-300">
+                    Total Stock: {getTotalStock(editingDesign.sizeStock)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                  {STOCK_SIZES.map((sz) => (
+                    <div key={sz} className="space-y-1">
+                      <label className="block text-center text-[10px] font-bold text-amber-300">
+                        {sz}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingDesign.sizeStock?.[sz] ?? 0}
+                        onChange={(e) => {
+                          const val = Math.max(0, parseInt(e.target.value || "0", 10) || 0);
+                          setEditingDesign((prev) => ({
+                            ...prev,
+                            sizeStock: {
+                              ...parseSizeStock(prev.sizeStock),
+                              [sz]: val,
+                            },
+                          }));
+                        }}
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-1.5 py-1.5 text-center text-xs text-white focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
 

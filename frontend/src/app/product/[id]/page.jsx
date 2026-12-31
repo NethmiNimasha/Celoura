@@ -27,10 +27,13 @@ import {
   saveDesigns,
   getSavedDesignRatings,
   saveDesignRating,
+  STOCK_SIZES,
+  parseSizeStock,
+  getTotalStock,
 } from "../../../lib/celouraData";
 import { getAllDesignsApi, createReviewApi } from "../../../lib/api";
 
-const FITTING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+const FITTING_SIZES = STOCK_SIZES;
 
 const SIZE_CHART = [
   { size: "XS", bust: '32"', waist: '24"', hip: '34"' },
@@ -148,6 +151,11 @@ export default function ProductDetailPage() {
   const currentRating = ratingData.rating || 5.0;
   const unitPrice = Number(design.price || 0);
   const totalPrice = unitPrice * quantity;
+  const hasSizeStock = Boolean(design.sizeStock);
+  const sizeStockMap = parseSizeStock(design.sizeStock);
+  const selectedSizeStock = sizeStockMap[selectedSize] ?? 0;
+  const isOutOfStockForSize = hasSizeStock && selectedSizeStock <= 0;
+  const totalStock = getTotalStock(design.sizeStock);
 
   const handleAddToCart = () => {
     if (!design || typeof window === "undefined") return;
@@ -367,20 +375,44 @@ export default function ProductDetailPage() {
             </div>
 
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-              {FITTING_SIZES.map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  onClick={() => setSelectedSize(sz)}
-                  className={`rounded-xl border py-2.5 px-3 text-xs font-bold transition-all ${
-                    selectedSize === sz
-                      ? "border-amber-400 bg-amber-400 text-black shadow-gold-sm"
-                      : "border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-amber-400/50"
-                  }`}
-                >
-                  {sz}
-                </button>
-              ))}
+              {FITTING_SIZES.map((sz) => {
+                const szStock = sizeStockMap[sz] ?? 0;
+                const szOut = hasSizeStock && szStock <= 0;
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSize(sz);
+                      if (hasSizeStock && szStock > 0 && quantity > szStock) {
+                        setQuantity(szStock);
+                      }
+                    }}
+                    className={`rounded-xl border py-2.5 px-3 text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 ${
+                      selectedSize === sz
+                        ? "border-amber-400 bg-amber-400 text-black shadow-gold-sm"
+                        : szOut
+                        ? "border-zinc-800/80 bg-zinc-950/60 text-zinc-500"
+                        : "border-zinc-800 bg-zinc-950 text-zinc-200 hover:border-amber-400/50"
+                    }`}
+                  >
+                    <span>{sz}</span>
+                    {hasSizeStock && (
+                      <span
+                        className={`text-[10px] font-semibold ${
+                          selectedSize === sz
+                            ? "text-black/80"
+                            : szStock > 0
+                            ? "text-emerald-400"
+                            : "text-red-400"
+                        }`}
+                      >
+                        {szStock > 0 ? `${szStock} left` : "Out"}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -399,8 +431,15 @@ export default function ProductDetailPage() {
               <span className="text-sm font-bold text-white">{quantity}</span>
               <button
                 type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                className="p-1 text-zinc-400 hover:text-white"
+                onClick={() =>
+                  setQuantity((q) =>
+                    hasSizeStock && selectedSizeStock > 0
+                      ? Math.min(selectedSizeStock, q + 1)
+                      : q + 1
+                  )
+                }
+                disabled={isOutOfStockForSize}
+                className="p-1 text-zinc-400 hover:text-white disabled:opacity-40"
                 aria-label="Increase quantity"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -411,7 +450,8 @@ export default function ProductDetailPage() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-amber-400 bg-zinc-950 px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-amber-300 hover:bg-amber-400/10 transition-all shadow-gold-sm"
+              disabled={isOutOfStockForSize}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-amber-400 bg-zinc-950 px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-amber-300 hover:bg-amber-400/10 transition-all shadow-gold-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {addedToCart ? (
                 <>
@@ -421,7 +461,7 @@ export default function ProductDetailPage() {
               ) : (
                 <>
                   <ShoppingCart className="h-4 w-4" />
-                  <span>Add to Cart</span>
+                  <span>{isOutOfStockForSize ? "Out of Stock" : "Add to Cart"}</span>
                 </>
               )}
             </button>
@@ -430,7 +470,8 @@ export default function ProductDetailPage() {
             <button
               type="button"
               onClick={handleBuyNow}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black hover:bg-amber-300 transition-all shadow-gold-md"
+              disabled={isOutOfStockForSize}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black hover:bg-amber-300 transition-all shadow-gold-md disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Zap className="h-4 w-4 fill-black" />
               <span>Buy Now</span>
@@ -439,8 +480,29 @@ export default function ProductDetailPage() {
 
           {/* Availability / Delivery Note */}
           <div className="flex items-center gap-2 text-xs text-zinc-400 pt-1">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>In stock. Orders delivered within 3-4 working days.</span>
+            {hasSizeStock ? (
+              selectedSizeStock > 0 ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>
+                    <strong className="text-emerald-400">{selectedSizeStock}</strong> in stock for size{" "}
+                    <strong className="text-white">{selectedSize}</strong> ({totalStock} total). Orders delivered within 3-4 working days.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <X className="h-4 w-4 text-red-400 shrink-0" />
+                  <span className="text-red-400">
+                    Out of stock for size {selectedSize}. Please choose another available size.
+                  </span>
+                </>
+              )
+            ) : (
+              <>
+                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                <span>In stock. Orders delivered within 3-4 working days.</span>
+              </>
+            )}
           </div>
         </div>
       </div>

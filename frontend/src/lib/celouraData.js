@@ -248,3 +248,40 @@ export function saveDesignRating(designId, rating) {
     return { rating: Number(rating), count: 1, userRated: Number(rating) };
   }
 }
+
+export const STOCK_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+export const DEFAULT_SIZE_STOCK = {
+  XS: 0,
+  S: 0,
+  M: 0,
+  L: 0,
+  XL: 0,
+  XXL: 0,
+  XXXL: 0,
+};
+
+export function parseSizeStock(sizeStock) {
+  const result = { ...DEFAULT_SIZE_STOCK };
+  if (!sizeStock) return result;
+  let obj = sizeStock;
+  if (typeof sizeStock === "string") {
+    try {
+      obj = JSON.parse(sizeStock);
+    } catch {
+      return result;
+    }
+  }
+  if (obj && typeof obj === "object") {
+    for (const sz of STOCK_SIZES) {
+      const val = Number(obj[sz]);
+      result[sz] = Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+    }
+  }
+  return result;
+}
+
+export function getTotalStock(sizeStock) {
+  const parsed = parseSizeStock(sizeStock);
+  return STOCK_SIZES.reduce((sum, sz) => sum + (parsed[sz] || 0), 0);
+}

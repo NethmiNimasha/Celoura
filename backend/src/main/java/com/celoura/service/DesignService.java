@@ -72,6 +72,15 @@ public class DesignService {
             if (updated.getDescription() != null) {
                 existing.setDescription(updated.getDescription());
             }
+            if (updated.getImage2() != null) {
+                existing.setImage2(updated.getImage2());
+            }
+            if (updated.getImage3() != null) {
+                existing.setImage3(updated.getImage3());
+            }
+            if (updated.getSizeStock() != null) {
+                existing.setSizeStock(updated.getSizeStock());
+            }
             if (updated.getFeatured() != null) {
                 existing.setFeatured(updated.getFeatured());
             }
