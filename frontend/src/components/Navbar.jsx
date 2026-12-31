@@ -164,6 +164,20 @@ export default function Navbar() {
             </Link>
 
             <Link
+              href="/catalogue"
+              className={`relative text-xs sm:text-sm font-medium tracking-wide transition-all hover:text-amber-300 ${
+                pathname === "/catalogue" || pathname?.startsWith("/product")
+                  ? "text-amber-300 font-bold"
+                  : "text-zinc-300"
+              }`}
+            >
+              Our Collection
+              {(pathname === "/catalogue" || pathname?.startsWith("/product")) && (
+                <span className="absolute -bottom-1 sm:-bottom-1.5 left-0 right-0 h-0.5 bg-gradient-to-r from-amber-400 via-amber-200 to-amber-500 shadow-gold-sm" />
+              )}
+            </Link>
+
+            <Link
               href="/recommendations"
               className={`relative flex items-center gap-1.5 text-xs sm:text-sm font-medium tracking-wide transition-all hover:text-amber-300 ${
                 pathname === "/recommendations" || pathname === "/stylist" ? "text-amber-300 font-bold" : "text-zinc-300"
