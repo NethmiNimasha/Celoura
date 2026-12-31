@@ -438,7 +438,13 @@ export default function AdminPortal() {
     try {
       const savedFromBackend = await createDesignApi(formattedDesign);
       if (savedFromBackend && savedFromBackend.id) {
-        formattedDesign = savedFromBackend;
+        formattedDesign = {
+          ...formattedDesign,
+          ...savedFromBackend,
+          sizeStock: savedFromBackend.sizeStock || formattedDesign.sizeStock,
+          image2: savedFromBackend.image2 ?? formattedDesign.image2,
+          image3: savedFromBackend.image3 ?? formattedDesign.image3,
+        };
       }
     } catch (err) {
       console.warn("Backend design save warning:", err);
@@ -572,7 +578,10 @@ export default function AdminPortal() {
     saveDesigns(updatedDesigns);
 
     try {
-      await updateDesignApi(formattedDesign.id, formattedDesign);
+      const savedFromBackend = await updateDesignApi(formattedDesign.id, formattedDesign);
+      if (savedFromBackend && savedFromBackend.id) {
+        formattedDesign.sizeStock = savedFromBackend.sizeStock || formattedDesign.sizeStock;
+      }
     } catch (err) {
       console.warn("Backend updateDesign warning:", err);
     }
