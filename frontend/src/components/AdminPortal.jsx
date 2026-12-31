@@ -435,6 +435,7 @@ export default function AdminPortal() {
     };
 
     // Save to Spring Boot PostgreSQL backend
+    let backendError = null;
     try {
       const savedFromBackend = await createDesignApi(formattedDesign);
       if (savedFromBackend && savedFromBackend.id) {
@@ -447,6 +448,7 @@ export default function AdminPortal() {
         };
       }
     } catch (err) {
+      backendError = err;
       console.warn("Backend design save warning:", err);
     }
 
@@ -480,7 +482,11 @@ export default function AdminPortal() {
       description: "",
       sizeStock: { ...DEFAULT_SIZE_STOCK },
     });
-    showToast("success", `New design "${formattedDesign.title}" published!`);
+    if (backendError) {
+      showToast("error", `Saved locally only — backend error: ${backendError.message || "Could not reach server"}`);
+    } else {
+      showToast("success", `New design "${formattedDesign.title}" published!`);
+    }
   };
 
   const handleDeleteDesign = async (id) => {
@@ -577,12 +583,14 @@ export default function AdminPortal() {
     setDesigns(updatedDesigns);
     saveDesigns(updatedDesigns);
 
+    let updateError = null;
     try {
       const savedFromBackend = await updateDesignApi(formattedDesign.id, formattedDesign);
       if (savedFromBackend && savedFromBackend.id) {
         formattedDesign.sizeStock = savedFromBackend.sizeStock || formattedDesign.sizeStock;
       }
     } catch (err) {
+      updateError = err;
       console.warn("Backend updateDesign warning:", err);
     }
 
@@ -591,7 +599,11 @@ export default function AdminPortal() {
     setEditingDesign(null);
     setEditImagePreview(null);
     setEditDesignImages([null, null, null]);
-    showToast("success", `Design "${formattedDesign.title}" updated.`);
+    if (updateError) {
+      showToast("error", `Updated locally only — backend error: ${updateError.message || "Could not reach server"}`);
+    } else {
+      showToast("success", `Design "${formattedDesign.title}" updated.`);
+    }
   };
 
   // Metrics

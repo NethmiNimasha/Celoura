@@ -41,7 +41,7 @@ public class Design {
     @Column(length = 2000)
     private String description;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "size_stock", columnDefinition = "TEXT")
     private String sizeStock; // JSON object string e.g. {"XS":2,"S":5,"M":4,"L":3,"XL":2,"XXL":0,"XXXL":0}
 
     private Boolean featured = false;

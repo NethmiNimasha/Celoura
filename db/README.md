@@ -39,30 +39,31 @@ Stores user accounts for authentication and access control.
 
 ### 2. `designs`
 Catalogue items spanning all 5 custom garment categories:
-- `id` (VARCHAR PRIMARY KEY, e.g. `CEL-DSG-07`)
+- `id` (VARCHAR PRIMARY KEY, e.g. `CEL-DSG-01`)
 - `title` (VARCHAR)
 - `category` (`Frocks & Gowns`, `Saree Blouses`, `Designer Skirts`, `Couture Blouses`, `Bridal Lehengas`)
 - `price` (NUMERIC)
-- `price_formatted` (VARCHAR, e.g. `LKR 28,000`)
-- `image` (VARCHAR)
-- `fabric` (VARCHAR)
+- `price_formatted` (VARCHAR, e.g. `LKR 3,500`)
+- `image`, `image2`, `image3` (TEXT)
+- `fabric` (VARCHAR — e.g. `Linen`, `Italian Crush`, `Masha`, `Rose Linen`, `Lase Cotton`)
 - `color` (VARCHAR)
-- `embroidery` (VARCHAR)
-- `silhouette` (VARCHAR)
 - `description` (VARCHAR)
+- `size_stock` (TEXT — JSON stock counts per size, e.g. `{"XS":2,"S":5,"M":4,"L":3,"XL":2,"XXL":0,"XXXL":0}`)
 - `featured` (BOOLEAN)
 - `customizable` (BOOLEAN)
 
 ### 3. `orders`
-Bespoke customer garment orders with individual measurements and artisan assignments:
+Customer collection and custom dress orders with delivery, payment slip, and measurement fields:
 - `id` (VARCHAR PRIMARY KEY, e.g. `CEL-8291`)
 - `customer_name`, `customer_phone`, `customer_email`
+- `delivery_address`, `district`, `postal_code`
 - `design_id`, `design_title`, `garment_category`, `colour`, `fabric`, `silhouette`, `neckline`, `sleeve`
 - `status` (`Pending`, `Confirmed`, `In Progress`, `Ready`, `Completed`, `Cancelled`)
 - `total_amount`, `deposit_paid`
+- `payment_method`, `payment_status`, `payment_slip`, `payment_slip_name`
 - `event_date`, `order_date`, `estimated_completion`
 - `notes` (VARCHAR)
-- `assigned_artisan` (e.g. `Master Tailor Sugath (Akuressa Workshop)`)
+- `assigned_artisan` (e.g. `Celoura Akuressa Atelier`)
 - Measurement fields: `bust`, `waist`, `hip`, `shoulder`, `armhole`, `sleeve_length`, `blouse_length`, `lehenga_waist`, `lehenga_length`, `unit`
 
 ### 4. `appointments`

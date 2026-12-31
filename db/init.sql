@@ -25,21 +25,33 @@ CREATE TABLE IF NOT EXISTS public.designs (
     price NUMERIC(38, 2) NOT NULL,
     price_formatted VARCHAR(255),
     image TEXT NOT NULL,
+    image2 TEXT,
+    image3 TEXT,
     fabric VARCHAR(255),
     color VARCHAR(255),
     embroidery VARCHAR(1000),
     silhouette VARCHAR(255),
     description VARCHAR(2000),
+    size_stock TEXT DEFAULT '{"XS":0,"S":0,"M":0,"L":0,"XL":0,"XXL":0,"XXXL":0}',
     featured BOOLEAN DEFAULT false,
     customizable BOOLEAN DEFAULT true
 );
 
--- 3. ORDERS TABLE (With Custom Measurements)
+-- Ensure existing databases have the new multi-photo and stock columns
+ALTER TABLE IF EXISTS public.designs
+    ADD COLUMN IF NOT EXISTS image2 TEXT,
+    ADD COLUMN IF NOT EXISTS image3 TEXT,
+    ADD COLUMN IF NOT EXISTS size_stock TEXT DEFAULT '{"XS":0,"S":0,"M":0,"L":0,"XL":0,"XXL":0,"XXXL":0}';
+
+-- 3. ORDERS TABLE (With Delivery Details, Payment Slip & Custom Measurements)
 CREATE TABLE IF NOT EXISTS public.orders (
     id VARCHAR(255) PRIMARY KEY, -- e.g. CEL-8291
     customer_name VARCHAR(255) NOT NULL,
     customer_phone VARCHAR(255) NOT NULL,
     customer_email VARCHAR(255) NOT NULL,
+    delivery_address VARCHAR(1000),
+    district VARCHAR(255),
+    postal_code VARCHAR(255),
     design_id VARCHAR(255),
     design_title VARCHAR(255),
     garment_category VARCHAR(255),
@@ -51,7 +63,10 @@ CREATE TABLE IF NOT EXISTS public.orders (
     status VARCHAR(50) NOT NULL DEFAULT 'Pending', -- Pending, Confirmed, In Progress, Ready, Completed, Cancelled
     total_amount NUMERIC(38, 2),
     deposit_paid NUMERIC(38, 2) DEFAULT 0.00,
+    payment_method VARCHAR(255) DEFAULT 'Direct Bank Deposit',
     payment_status VARCHAR(50) DEFAULT 'Unpaid', -- Unpaid, Deposit Paid, Fully Paid
+    payment_slip TEXT,
+    payment_slip_name VARCHAR(255),
     event_date DATE,
     order_date DATE DEFAULT CURRENT_DATE,
     estimated_completion DATE,
@@ -74,6 +89,15 @@ CREATE TABLE IF NOT EXISTS public.orders (
     lehenga_length VARCHAR(50),
     unit VARCHAR(20) DEFAULT 'inches'
 );
+
+-- Ensure existing databases have delivery and payment slip columns
+ALTER TABLE IF EXISTS public.orders
+    ADD COLUMN IF NOT EXISTS delivery_address VARCHAR(1000),
+    ADD COLUMN IF NOT EXISTS district VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS postal_code VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS payment_method VARCHAR(255) DEFAULT 'Direct Bank Deposit',
+    ADD COLUMN IF NOT EXISTS payment_slip TEXT,
+    ADD COLUMN IF NOT EXISTS payment_slip_name VARCHAR(255);
 
 -- 4. APPOINTMENTS TABLE (In-Person Atelier Consultations)
 CREATE TABLE IF NOT EXISTS public.appointments (
@@ -109,51 +133,16 @@ CREATE TABLE IF NOT EXISTS public.reviews (
 -- SEED DATA INSERTION
 -- ==============================================================================
 
--- A. SEED USERS (Passwords encoded with BCrypt)
--- Passwords:
+-- A. SEED ADMIN USER (Password encoded with BCrypt)
 -- admin@celourafashion.com -> admin123
--- ayesha.j@example.com     -> password123
--- nethunanayakkara315@gmail.com -> password123
 INSERT INTO public.users (name, email, phone, password, role, created_at)
 VALUES 
-('Celoura Admin', 'admin@celourafashion.com', '0771699754', '$2a$10$P0QQFRZS7on9E.vSV3EUoeqHZ30MJYWU7U1qD5ZEHXhZJhg7pdj8W', 'ROLE_ADMIN', CURRENT_TIMESTAMP),
-('Ayesha Jayawardena', 'ayyesha.j@example.com', '0771234567', '$2a$10$0xtSgSnsXlyeuNA4LTYXhek1wumME3jthM8Wb1/jjPxmXph2K7J6q', 'ROLE_CUSTOMER', CURRENT_TIMESTAMP),
-('Nethmi Nimasha', 'nethunanayakkara315@gmail.com', '0771699754', '$2a$10$9D8pJ8bZhCwx/UYcgQLig.wcFInYinG5/ICHgDOu5Mb7w5Nk144Ki', 'ROLE_CUSTOMER', CURRENT_TIMESTAMP)
+('Celoura Admin', 'admin@celourafashion.com', '0771699754', '$2a$10$P0QQFRZS7on9E.vSV3EUoeqHZ30MJYWU7U1qD5ZEHXhZJhg7pdj8W', 'ROLE_ADMIN', CURRENT_TIMESTAMP)
 ON CONFLICT (email) DO NOTHING;
 
--- B. DESIGNS (Created dynamically via Admin Panel)
+-- B. CLEANUP LEGACY / UNWANTED SAMPLE RECORDS
+DELETE FROM public.users WHERE email = 'ayyesha.j@example.com';
+DELETE FROM public.orders WHERE id = 'CEL-8291' AND design_id = 'CEL-DSG-07';
+
+-- C. DESIGNS (Created dynamically via Admin Panel)
 -- No static seed designs inserted
-
-
--- C. SEED SAMPLE ORDERS
-INSERT INTO public.orders (
-    id, customer_name, customer_phone, customer_email,
-    design_id, design_title, garment_category, colour, fabric,
-    silhouette, neckline, sleeve, status, total_amount, deposit_paid,
-    event_date, order_date, estimated_completion, notes, assigned_artisan,
-    bust, waist, hip, shoulder, armhole, sleeve_length, blouse_length, lehenga_waist, lehenga_length, unit
-)
-VALUES (
-    'CEL-8291',
-    'Nethmi Nimasha',
-    '0771699754',
-    'nethunanayakkara315@gmail.com',
-    'CEL-DSG-07',
-    'Aurelia Gold Velvet Evening Frock',
-    'Frocks & Gowns',
-    'Obsidian Black & 24K Gold',
-    'Italian Micro-Velvet & Zari',
-    'A-Line Flared Frock',
-    'Sweetheart Neck',
-    'Full Embellished Sleeve',
-    'In Progress',
-    28000.00,
-    15000.00,
-    CURRENT_DATE + INTERVAL '20 days',
-    CURRENT_DATE - INTERVAL '5 days',
-    CURRENT_DATE + INTERVAL '15 days',
-    'Tailored fitting at Akuressa boutique.',
-    'Master Tailor Sugath (Akuressa Workshop)',
-    '34', '26', '36', '14', '15', '22', '14.5', '28', '41', 'inches'
-)
-ON CONFLICT (id) DO NOTHING;
