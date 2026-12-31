@@ -317,11 +317,11 @@ export default function Navbar() {
                   </strong>
                 </div>
                 <Link
-                  href={`/order?design=${encodeURIComponent(cartItems[0].id)}&size=${encodeURIComponent(cartItems[0].size)}`}
+                  href="/checkout?fromCart=1"
                   onClick={() => setShowCartDrawer(false)}
                   className="btn-gold w-full flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-extrabold uppercase tracking-wider text-black"
                 >
-                  <span>Proceed to Order</span>
+                  <span>Proceed to Checkout</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

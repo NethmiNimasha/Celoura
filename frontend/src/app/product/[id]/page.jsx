@@ -180,7 +180,7 @@ export default function ProductDetailPage() {
 
   const handleBuyNow = () => {
     router.push(
-      `/order?design=${encodeURIComponent(design.id)}&size=${encodeURIComponent(
+      `/checkout?design=${encodeURIComponent(design.id)}&size=${encodeURIComponent(
         selectedSize
       )}&qty=${quantity}`
     );
