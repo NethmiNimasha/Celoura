@@ -56,6 +56,7 @@ export default function ProductDetailPage() {
   const [hoverStar, setHoverStar] = useState(undefined);
   const [justRated, setJustRated] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [activeImage, setActiveImage] = useState(null);
 
   useEffect(() => {
     const cachedRatings = getSavedDesignRatings();
@@ -207,7 +208,7 @@ export default function ProductDetailPage() {
         <div className="lg:col-span-5 rounded-3xl border border-zinc-800 bg-[#0d0d12] p-5 space-y-5 shadow-2xl">
           <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-amber-500/20 bg-zinc-950">
             <Image
-              src={design.image}
+              src={activeImage || design.image}
               alt={design.title}
               fill
               priority
@@ -215,6 +216,35 @@ export default function ProductDetailPage() {
               className="object-cover object-top"
             />
           </div>
+
+          {[design.image, design.image2, design.image3].filter(Boolean).length > 1 && (
+            <div className="grid grid-cols-3 gap-2.5">
+              {[design.image, design.image2, design.image3]
+                .filter(Boolean)
+                .map((imgSrc, idx) => {
+                  const isCurrent = (activeImage || design.image) === imgSrc;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveImage(imgSrc)}
+                      className={`relative aspect-[3/4] overflow-hidden rounded-xl border-2 transition-all ${
+                        isCurrent
+                          ? "border-amber-400 shadow-gold-sm"
+                          : "border-zinc-800 opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <Image
+                        src={imgSrc}
+                        alt={`${design.title} view ${idx + 1}`}
+                        fill
+                        className="object-cover object-top"
+                      />
+                    </button>
+                  );
+                })}
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
             <div className="flex flex-col items-center gap-1.5 px-2 py-2">

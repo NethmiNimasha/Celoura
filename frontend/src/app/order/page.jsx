@@ -52,11 +52,11 @@ const COLOR_PALETTES = [
 ];
 
 const FABRIC_OPTIONS = [
-  { name: "Pure Raw Silk", desc: "Structured heritage texture with natural luster", priceMod: 0 },
-  { name: "Italian Micro-Velvet", desc: "Ultra-soft heavyweight drape for winter/royal weddings", priceMod: 15000 },
-  { name: "Pure Spun Tissue Silk", desc: "Metallic shimmer, gossamer light and radiant", priceMod: 25000 },
-  { name: "Sheer Organza", desc: "Modern airy ruffles with delicate gold borders", priceMod: -10000 },
-  { name: "Banarasi Brocade", desc: "Heirloom woven gold jacquard florals", priceMod: 10000 },
+  { name: "Linen", desc: "Breathable natural weave with crisp, elegant drape", priceMod: 0 },
+  { name: "Italian Crush", desc: "Textured flowing crush finish for effortless elegance", priceMod: 0 },
+  { name: "Masha", desc: "Soft lightweight fabric with smooth everyday comfort", priceMod: 0 },
+  { name: "Rose Linen", desc: "Fine-textured linen blend with a gentle, refined finish", priceMod: 0 },
+  { name: "Lase Cotton", desc: "Soft cotton with delicate lacework detailing", priceMod: 0 },
 ];
 
 const SILHOUETTES = [
@@ -152,7 +152,7 @@ function OrderFormContent() {
 
   // Form State
   const [garmentType, setGarmentType] = useState("Frocks & Gowns");
-  const [designSelectionMode, setDesignSelectionMode] = useState("catalogue"); // "catalogue" | "custom"
+  const [designSelectionMode, setDesignSelectionMode] = useState("custom"); // "custom" | "catalogue"
   const [designs, setDesigns] = useState([]);
   const [loadingDesigns, setLoadingDesigns] = useState(true);
   const [selectedDesign, setSelectedDesign] = useState(null);
@@ -169,7 +169,6 @@ function OrderFormContent() {
   
   const [selectedColor, setSelectedColor] = useState(COLOR_PALETTES[0].name);
   const [selectedFabric, setSelectedFabric] = useState(FABRIC_OPTIONS[0].name);
-  const [embroideryStyle, setEmbroideryStyle] = useState("Handcrafted Antique Gold Zardozi & Dabka");
   
   // Measurement state
   const [measurementUnit, setMeasurementUnit] = useState("inches");
@@ -195,7 +194,6 @@ function OrderFormContent() {
   const [district, setDistrict] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [specialNotes, setSpecialNotes] = useState("");
-  const [referenceFile, setReferenceFile] = useState(null);
 
   // Payment method state
   const [paymentMethod, setPaymentMethod] = useState("bank_deposit");
@@ -234,11 +232,9 @@ function OrderFormContent() {
       const dataUrl = e.target.result;
       setCustomDesignImage(dataUrl);
       setCustomDesignImageName(file.name);
-      setReferenceFile(file.name);
       setDesignSelectionMode("custom");
 
-      const title = customDesignTitle.trim() || `Custom ${garmentType} (From Inspiration Photo)`;
-      setCustomDesignTitle(title);
+      const title = customDesignTitle.trim();
       setSelectedDesign({
         id: "CEL-CUSTOM-UPLOAD",
         title: title,
@@ -262,7 +258,6 @@ function OrderFormContent() {
   const handleClearCustomImage = () => {
     setCustomDesignImage(null);
     setCustomDesignImageName("");
-    setReferenceFile(null);
     if (selectedDesign?.isCustomUpload) {
       const matching = designs.find((d) => d.category === garmentType);
       if (matching) {
@@ -458,14 +453,10 @@ function OrderFormContent() {
   const validateStep = (currentStep) => {
     const errs = {};
     if (currentStep === 1) {
-      if (designSelectionMode === "catalogue") {
-        if (!selectedDesign || selectedDesign.isCustomUpload) {
-          errs.design = "Please select a catalogue foundation design.";
-        }
-      } else {
-        if (!customDesignImage && !customDesignTitle.trim()) {
-          errs.design = "Please upload an outfit photo or enter a custom design title.";
-        }
+      if (!customDesignImage) {
+        errs.design = "Please upload your custom design photo or sketch.";
+      } else if (!customDesignTitle.trim()) {
+        errs.design = "Please enter a dress name for your custom design.";
       }
     } else if (currentStep === 3) {
       if (!measurements.bust) errs.bust = "Bust measurement required";
@@ -849,183 +840,15 @@ function OrderFormContent() {
             <div>
               <h2 className="font-cinzel text-xl font-bold text-white flex items-center gap-2">
                 <Crown className="h-5 w-5 text-amber-400" />
-                <span>Step 1: Choose Design Foundation & Silhouette</span>
+                <span>Step 1: Upload Custom Design</span>
               </h2>
               <p className="text-xs text-zinc-400 mt-1">
-                Select one of our signature catalogue designs as inspiration, or specify a custom dress style.
+                Upload a photo, sketch, or inspiration reference for your custom outfit.
               </p>
             </div>
 
-            {/* Garment Type Selector */}
-            <div className="space-y-3">
-              <label className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                1. Select Garment Category
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                {[
-                  { id: "Frocks & Gowns", label: "Frock / Gown", icon: "👗" },
-                  { id: "Saree Blouses", label: "Saree Blouse", icon: "🥻" },
-                  { id: "Designer Skirts", label: "Designer Skirt", icon: "✨" },
-                  { id: "Couture Blouses", label: "Blouse / Top", icon: "✂️" },
-                  { id: "Bridal Lehengas", label: "Bridal Lehenga", icon: "👑" },
-                ].map((gt) => (
-                  <button
-                    key={gt.id}
-                    type="button"
-                    onClick={() => {
-                      setGarmentType(gt.id);
-                      const matching = designs.find((d) => d.category === gt.id);
-                      if (matching) {
-                        setSelectedDesign(matching);
-                        setCustomDesignTitle(matching.title);
-                        if (matching.silhouette) setSilhouette(matching.silhouette);
-                      } else {
-                        setSelectedDesign(null);
-                        setCustomDesignTitle("");
-                      }
-                    }}
-                    className={`flex flex-col items-center justify-center p-3 rounded-2xl border text-center transition-all ${
-                      garmentType === gt.id
-                        ? "border-amber-400 bg-amber-400/20 shadow-gold-sm text-white"
-                        : "border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-white"
-                    }`}
-                  >
-                    <span className="text-2xl mb-1">{gt.icon}</span>
-                    <span className="text-xs font-bold">{gt.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Design Selector & Custom Upload Studio */}
+            {/* Custom Design Upload Studio */}
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <label className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                    2. Choose Foundation Design ({garmentType})
-                  </label>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
-                    Select a signature design or customize your own with a photo reference.
-                  </p>
-                </div>
-
-                {/* Option Toggle */}
-                <div className="inline-flex rounded-full border border-amber-500/30 bg-zinc-950 p-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDesignSelectionMode("catalogue");
-                      setErrors((prev) => {
-                        const copy = { ...prev };
-                        delete copy.design;
-                        return copy;
-                      });
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                      designSelectionMode === "catalogue"
-                        ? "bg-amber-400 text-black shadow-gold-sm font-bold"
-                        : "text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    Catalogue Designs
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDesignSelectionMode("custom");
-                      setErrors((prev) => {
-                        const copy = { ...prev };
-                        delete copy.design;
-                        return copy;
-                      });
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      designSelectionMode === "custom"
-                        ? "bg-amber-400 text-black shadow-gold-sm font-bold"
-                        : "text-amber-300/80 hover:text-amber-200"
-                    }`}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Upload Custom Design</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Mode 1: Catalogue Designs Grid (Shown ONLY under 'Catalogue Designs') */}
-              {designSelectionMode === "catalogue" && (
-                <div className="space-y-4 animate-fadeIn">
-                  {/* AI Suggested Foundation Banner if active */}
-                  {isAiStylistSource && selectedDesign && (
-                    <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500/20 via-[#101018] to-amber-500/15 p-4 sm:p-5 shadow-[0_0_20px_rgba(212,175,55,0.2)] flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden border-2 border-amber-400 bg-black shadow-gold-sm">
-                          <Image src={selectedDesign.image} alt={selectedDesign.title} fill className="object-cover object-top" />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-black px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider mb-1">
-                            <Sparkles className="h-2.5 w-2.5 fill-black" />
-                            Design Suggested by Celoura AI Stylist
-                          </span>
-                          <h4 className="font-cinzel text-sm sm:text-base font-bold text-white truncate">
-                            {selectedDesign.title}
-                          </h4>
-                          <p className="text-[11px] text-amber-300 font-semibold">
-                            {selectedDesign.priceFormatted} · {selectedDesign.category}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-3 py-1 text-xs font-bold shrink-0">
-                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                        <span>Selected Foundation</span>
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Design Cards Grid: Live database designs */}
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    {designs
-                      .filter((d) => d.category === garmentType)
-                      .map((d) => {
-                        const isSelected = selectedDesign?.id === d.id && !selectedDesign?.isCustomUpload;
-                        return (
-                          <div
-                            key={d.id}
-                            onClick={() => {
-                              setSelectedDesign(d);
-                              setCustomDesignTitle(d.title);
-                              if (d.silhouette) setSilhouette(d.silhouette);
-                              setDesignSelectionMode("catalogue");
-                            }}
-                            className={`cursor-pointer rounded-2xl border p-3 transition-all relative ${
-                              isSelected
-                                ? "border-amber-400 bg-amber-400/15 shadow-gold-md ring-2 ring-amber-400/70"
-                                : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-600"
-                            }`}
-                          >
-                            <div className="relative aspect-[3/2] w-full rounded-xl overflow-hidden mb-2">
-                              <Image src={d.image} alt={d.title} fill className="object-cover" />
-                            </div>
-                            <div className="flex items-center justify-between gap-1">
-                              <p className="text-xs font-bold text-white truncate">{d.title}</p>
-                              {isSelected && <Check className="h-3.5 w-3.5 text-amber-400 shrink-0 stroke-[3]" />}
-                            </div>
-                            <p className="text-[11px] text-amber-400 font-semibold mt-0.5">{d.priceFormatted || `LKR ${d.price?.toLocaleString()}`}</p>
-                          </div>
-                        );
-                      })}
-                  </div>
-
-                  {designs.filter((d) => d.category === garmentType).length === 0 && !loadingDesigns && (
-                    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6 text-center text-xs text-zinc-400">
-                      No catalogue designs in this category yet. You can click &quot;Upload Custom Design&quot; above to customize with your own sketch or photo.
-                    </div>
-                  )}
-
-                  {errors.design && <p className="text-xs text-red-400 mt-1">{errors.design}</p>}
-                </div>
-              )}
-
               {/* Hidden file input */}
               <input
                 type="file"
@@ -1035,9 +858,8 @@ function OrderFormContent() {
                 className="hidden"
               />
 
-              {/* Mode 2: Dedicated Custom Design Upload & Config Box (Shown ONLY under 'Upload Custom Design') */}
-              {designSelectionMode === "custom" && (
-                <div className="mt-2 rounded-2xl border border-amber-500/30 bg-black/60 p-4 sm:p-5 space-y-3.5 animate-fadeIn">
+              {/* Dedicated Custom Design Upload & Config Box */}
+              <div className="mt-2 rounded-2xl border border-amber-500/30 bg-black/60 p-4 sm:p-5 space-y-3.5 animate-fadeIn">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400/20 text-amber-400">
@@ -1134,11 +956,11 @@ function OrderFormContent() {
 
                           <div>
                             <label className="text-[11px] text-zinc-300 font-medium block mb-1">
-                              Name Your Custom Design *
+                              Dress Name *
                             </label>
                             <input
                               type="text"
-                              placeholder="e.g. Victorian Corset Evening Gown in Wine Velvet"
+                              placeholder="Enter dress name (e.g. Emerald Evening Gown)"
                               value={customDesignTitle}
                               onChange={(e) => {
                                 setCustomDesignTitle(e.target.value);
@@ -1167,105 +989,9 @@ function OrderFormContent() {
                     </div>
                   )}
 
-                  {/* Custom title input if user prefers entering title without image */}
-                  {!customDesignImage && (
-                    <div>
-                      <label className="text-xs text-zinc-400 block mb-1">
-                        Or give your custom design a unique title / reference name:
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          placeholder="e.g. Custom Bridal Velvet Lehenga with Peacock Motifs"
-                          value={customDesignTitle}
-                          onChange={(e) => {
-                            setCustomDesignTitle(e.target.value);
-                            if (selectedDesign && selectedDesign.title !== e.target.value && !selectedDesign.isCustomUpload) {
-                              setSelectedDesign(null);
-                            }
-                          }}
-                          className="w-full rounded-xl border border-zinc-700 bg-zinc-900/90 px-4 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-400 hover:text-black transition-colors flex items-center gap-1.5 cursor-pointer"
-                          title="Upload reference photo"
-                        >
-                          <Camera className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Attach Photo</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
                   {errors.design && <p className="text-xs text-red-400 mt-1">{errors.design}</p>}
                   {errors.customImage && <p className="text-xs text-red-400 mt-1">{errors.customImage}</p>}
                 </div>
-              )}
-            </div>
-
-            {/* Cut & Styling Specifications: Silhouette, Neckline & Sleeves */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-amber-300 block">
-                  {garmentType === "Frocks & Gowns" ? "Frock & Gown Silhouette Architecture" : garmentType === "Saree Blouses" ? "Saree Blouse Silhouette Architecture" : garmentType === "Designer Skirts" ? "Skirt Silhouette Architecture" : garmentType === "Couture Blouses" ? "Blouse Silhouette Architecture" : "Lehenga Silhouette Architecture"}{" "}
-                  <span className="text-zinc-400 font-normal lowercase tracking-normal text-[11px]">(optional)</span>
-                </label>
-                <select
-                  value={silhouette}
-                  onChange={(e) => setSilhouette(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none cursor-pointer"
-                >
-                  <option value="" className="bg-zinc-900 text-zinc-400">Select Silhouette (Optional)</option>
-                  {SILHOUETTES.map((s) => (
-                    <option key={s} value={s} className="bg-zinc-900 text-white">{s}</option>
-                  ))}
-                  {silhouette && !SILHOUETTES.includes(silhouette) && (
-                    <option value={silhouette} className="bg-zinc-900 text-white">{silhouette}</option>
-                  )}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-amber-300 block">
-                  Choli / Blouse Neckline{" "}
-                  <span className="text-zinc-400 font-normal lowercase tracking-normal text-[11px]">(optional)</span>
-                </label>
-                <select
-                  value={neckline}
-                  onChange={(e) => setNeckline(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none cursor-pointer"
-                >
-                  <option value="" className="bg-zinc-900 text-zinc-400">Select Neckline (Optional)</option>
-                  {NECKLINES.map((n) => (
-                    <option key={n} value={n} className="bg-zinc-900 text-white">{n}</option>
-                  ))}
-                  {neckline && !NECKLINES.includes(neckline) && (
-                    <option value={neckline} className="bg-zinc-900 text-white">{neckline}</option>
-                  )}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-amber-300 block">
-                  Sleeve Style{" "}
-                  <span className="text-zinc-400 font-normal lowercase tracking-normal text-[11px]">(optional)</span>
-                </label>
-                <select
-                  value={sleeve}
-                  onChange={(e) => setSleeve(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none cursor-pointer"
-                >
-                  <option value="" className="bg-zinc-900 text-zinc-400">Select Sleeve Style (Optional)</option>
-                  {SLEEVE_STYLES.map((sl) => (
-                    <option key={sl} value={sl} className="bg-zinc-900 text-white">{sl}</option>
-                  ))}
-                  {sleeve && !SLEEVE_STYLES.includes(sleeve) && (
-                    <option value={sleeve} className="bg-zinc-900 text-white">{sleeve}</option>
-                  )}
-                </select>
-              </div>
             </div>
           </div>
         )}
@@ -1348,24 +1074,6 @@ function OrderFormContent() {
                   );
                 })}
               </div>
-            </div>
-
-            {/* Embroidery Style */}
-            <div className="space-y-2 pt-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                Embroidery & Craftsmanship Technique
-              </label>
-              <select
-                value={embroideryStyle}
-                onChange={(e) => setEmbroideryStyle(e.target.value)}
-                className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
-              >
-                <option value="Handcrafted Antique Gold Zardozi & Dabka">Handcrafted Antique Gold Zardozi & Dabka</option>
-                <option value="Bullion Metallic Zari & Sequin Jaal">Bullion Metallic Zari & Sequin Jaal</option>
-                <option value="Swarovski Crystal & Cut-dana Embellishment">Swarovski Crystal & Cut-dana Embellishment</option>
-                <option value="Gold Resham Florals with Scalloped Border">Gold Resham Florals with Scalloped Border</option>
-                <option value="Minimalist Subtle Zari Border Accent">Minimalist Subtle Zari Border Accent</option>
-              </select>
             </div>
           </div>
         )}
@@ -1671,11 +1379,8 @@ function OrderFormContent() {
 
             {/* Transparent Order Summary Card */}
             <div className="rounded-2xl border border-amber-500/30 bg-zinc-950 p-6 space-y-3">
-              <h3 className="font-cinzel text-base font-bold text-white flex items-center justify-between">
+              <h3 className="font-cinzel text-base font-bold text-white">
                 <span>Custom Order Summary</span>
-                <span className="font-cinzel text-amber-400 text-lg">
-                  Est. LKR {estimatedTotal.toLocaleString()}
-                </span>
               </h3>
 
               {customDesignImage && (
@@ -1699,43 +1404,16 @@ function OrderFormContent() {
                 </div>
               )}
 
-              {/* Selected Design / AI Suggested Design Preview in Summary */}
-              {selectedDesign && !customDesignImage && (
-                <div className="flex items-center gap-3.5 rounded-xl border border-amber-500/40 bg-black/60 p-3.5 shadow-gold-sm">
-                  <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg overflow-hidden border border-amber-400/50 shadow-gold-sm bg-black">
-                    <Image src={selectedDesign.image} alt={selectedDesign.title} fill className="object-cover object-top" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      {isAiStylistSource ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-black px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider">
-                          <Sparkles className="h-2.5 w-2.5 fill-black" />
-                          Design Suggested by AI Stylist
-                        </span>
-                      ) : (
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 block">
-                          Selected Foundation Design
-                        </span>
-                      )}
-                    </div>
-                    <strong className="font-cinzel text-xs sm:text-sm font-bold text-white block truncate">
-                      {selectedDesign.title}
-                    </strong>
-                    <span className="text-[11px] text-amber-300 font-semibold block">
-                      {selectedDesign.priceFormatted} · {selectedDesign.category}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid sm:grid-cols-2 gap-3 text-xs text-zinc-300 border-t border-zinc-800 pt-3">
-                <p><strong className="text-zinc-500">Design:</strong> {selectedDesign ? selectedDesign.title : customDesignTitle || "Bespoke Dress"}</p>
-                <p><strong className="text-zinc-500">Category:</strong> {garmentType}</p>
-                <p><strong className="text-zinc-500">Silhouette:</strong> {silhouette || "Standard / As in Design"}</p>
-                <p><strong className="text-zinc-500">Colour:</strong> {selectedColor}</p>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-zinc-300 border-t border-zinc-800 pt-3">
+                <p><strong className="text-zinc-500">Design:</strong> {customDesignTitle || selectedDesign?.title || "Custom Dress"}</p>
                 <p><strong className="text-zinc-500">Fabric:</strong> {selectedFabric}</p>
-                <p><strong className="text-zinc-500">Neckline:</strong> {neckline || "Standard / As in Design"}</p>
-                <p><strong className="text-zinc-500">Sleeve:</strong> {sleeve || "Standard / As in Design"}</p>
+                <p><strong className="text-zinc-500">Colour:</strong> {selectedColor}</p>
+                <p>
+                  <strong className="text-zinc-500">Size:</strong>{" "}
+                  {selectedSizePreset !== "custom"
+                    ? `${selectedSizePreset} (Bust ${measurements.bust}", Waist ${measurements.waist}", Length ${measurements.lehengaLength}")`
+                    : `Custom (Bust ${measurements.bust || "-"}${measurementUnit === "cm" ? " cm" : '"'}, Waist ${measurements.waist || "-"}${measurementUnit === "cm" ? " cm" : '"'}, Length ${measurements.lehengaLength || "-"}${measurementUnit === "cm" ? " cm" : '"'})`}
+                </p>
               </div>
             </div>
 

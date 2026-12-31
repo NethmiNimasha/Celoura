@@ -255,172 +255,212 @@ function TrackContent() {
             </div>
 
             {/* Order Specification Details */}
-            <div className="grid md:grid-cols-2 gap-6 pt-6 border-t border-zinc-800">
-              {/* Left Column: Garment Specs */}
-              <div className="space-y-3">
-                <h4 className="font-cinzel text-xs uppercase tracking-widest text-amber-300 font-bold">
-                  Haute Garment Specifications
-                </h4>
+            {(() => {
+              const isCustomOrder = Boolean(
+                selectedOrder.isCustomDesign || selectedOrder.customReferenceImage
+              );
 
-                {(selectedOrder.designImage || selectedOrder.customReferenceImage) && (
-                  <div className="rounded-2xl border border-amber-500/30 bg-zinc-950 p-3 flex items-center gap-3">
-                    <div className="relative h-16 w-20 shrink-0 rounded-xl overflow-hidden border border-amber-400/40 bg-black">
-                      <img
-                        src={selectedOrder.customReferenceImage || selectedOrder.designImage}
-                        alt="Design Reference"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-amber-400 block">
-                        {selectedOrder.isCustomDesign ? "Custom Client Design Attached" : "Signature Design"}
-                      </span>
-                      <strong className="text-xs text-white block">
-                        {selectedOrder.designTitle}
-                      </strong>
-                    </div>
-                  </div>
-                )}
+              return (
+                <div className="grid md:grid-cols-2 gap-6 pt-6 border-t border-zinc-800">
+                  {/* Left Column: Garment Specs */}
+                  <div className="space-y-3">
+                    <h4 className="font-cinzel text-xs uppercase tracking-widest text-amber-300 font-bold">
+                      {isCustomOrder ? "Custom Design Specifications" : "Collection Order Details"}
+                    </h4>
 
-                <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Design Model:</span>
-                    <strong className="text-white">{selectedOrder.designTitle}</strong>
+                    {(selectedOrder.designImage || selectedOrder.customReferenceImage) && (
+                      <div className="rounded-2xl border border-amber-500/30 bg-zinc-950 p-3 flex items-center gap-3">
+                        <div className="relative h-16 w-20 shrink-0 rounded-xl overflow-hidden border border-amber-400/40 bg-black">
+                          <img
+                            src={selectedOrder.customReferenceImage || selectedOrder.designImage}
+                            alt="Design Reference"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-amber-400 block">
+                            {isCustomOrder ? "Custom Client Design Attached" : "Our Collection"}
+                          </span>
+                          <strong className="text-xs text-white block">
+                            {selectedOrder.designTitle}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2 text-xs">
+                      {isCustomOrder ? (
+                        <>
+                          <div className="flex justify-between">
+                            <span className="text-zinc-500">Design:</span>
+                            <strong className="text-white">{selectedOrder.designTitle}</strong>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-zinc-500">Colour:</span>
+                            <span className="text-amber-300 font-medium">{selectedOrder.colour}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-zinc-500">Fabric:</span>
+                            <span className="text-zinc-200">{selectedOrder.fabric}</span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex justify-between">
+                            <span className="text-zinc-500">Design Model:</span>
+                            <strong className="text-white">{selectedOrder.designTitle}</strong>
+                          </div>
+                          {selectedOrder.garmentCategory && (
+                            <div className="flex justify-between">
+                              <span className="text-zinc-500">Category:</span>
+                              <span className="text-zinc-200">{selectedOrder.garmentCategory}</span>
+                            </div>
+                          )}
+                          {selectedOrder.silhouette && (
+                            <div className="flex justify-between">
+                              <span className="text-zinc-500">Selected Size:</span>
+                              <span className="text-amber-300 font-medium">{selectedOrder.silhouette}</span>
+                            </div>
+                          )}
+                          {selectedOrder.paymentMethod && (
+                            <div className="flex justify-between">
+                              <span className="text-zinc-500">Payment Method:</span>
+                              <span className="text-zinc-200">{selectedOrder.paymentMethod}</span>
+                            </div>
+                          )}
+                          {selectedOrder.paymentStatus && (
+                            <div className="flex justify-between">
+                              <span className="text-zinc-500">Payment Status:</span>
+                              <span className="text-amber-300">{selectedOrder.paymentStatus}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    {selectedOrder.notes && (
+                      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-xs">
+                        <span className="text-zinc-500 block mb-1">
+                          {isCustomOrder ? "Customer Special Notes:" : "Order Items:"}
+                        </span>
+                        <p className="text-zinc-300 italic">"{selectedOrder.notes}"</p>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Selected Silhouette:</span>
-                    <span className="text-zinc-200">{selectedOrder.silhouette}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Royal Colour:</span>
-                    <span className="text-amber-300 font-medium">{selectedOrder.colour}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Fabric Choice:</span>
-                    <span className="text-zinc-200">{selectedOrder.fabric}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Neckline Style:</span>
-                    <span className="text-zinc-200">{selectedOrder.neckline}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Sleeve Style:</span>
-                    <span className="text-zinc-200">{selectedOrder.sleeve}</span>
+
+                  {/* Right Column: Client Profile, Delivery & Measurements */}
+                  <div className="space-y-3">
+                    <h4 className="font-cinzel text-xs uppercase tracking-widest text-amber-300 font-bold">
+                      {isCustomOrder ? "Client Profile & Measurements" : "Delivery & Billing Summary"}
+                    </h4>
+                    <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Client Name:</span>
+                        <strong className="text-white">{selectedOrder.customerName}</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Contact Phone:</span>
+                        <span className="text-zinc-200">{selectedOrder.customerPhone}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Email Address:</span>
+                        <span className="text-zinc-200">{selectedOrder.customerEmail}</span>
+                      </div>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-zinc-500 shrink-0">Delivery Address:</span>
+                        <span className="text-zinc-200 text-right">
+                          {selectedOrder.deliveryAddress || "Not provided"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">District:</span>
+                        <span className="text-zinc-200">
+                          {selectedOrder.district || "Not provided"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Postal Code:</span>
+                        <span className="text-zinc-200">
+                          {selectedOrder.postalCode || "Not provided"}
+                        </span>
+                      </div>
+
+                      {(!isCustomOrder || (selectedOrder.depositPaid || 0) > 0) && (
+                        <>
+                          <div className="flex justify-between border-t border-zinc-800 pt-2">
+                            <span className="text-zinc-500">
+                              {isCustomOrder ? "Estimated Total Quote:" : "Order Total:"}
+                            </span>
+                            <strong className="font-cinzel text-sm text-amber-400">
+                              LKR {selectedOrder.totalAmount?.toLocaleString()}
+                            </strong>
+                          </div>
+                          <div className="flex justify-between text-xs">
+                            <span className="text-zinc-500">Deposit Paid:</span>
+                            <span className="font-semibold text-emerald-400">
+                              LKR {(selectedOrder.depositPaid || 0).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-xs">
+                            <span className="text-zinc-500">Remaining Balance:</span>
+                            <span className="font-semibold text-amber-300">
+                              LKR {Math.max(0, (selectedOrder.totalAmount || 0) - (selectedOrder.depositPaid || 0)).toLocaleString()}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Measurements Table (Custom Orders Only) */}
+                    {isCustomOrder && selectedOrder.measurements && (
+                      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-xs">
+                        <span className="text-zinc-400 font-semibold block mb-2">
+                          Recorded Measurements ({selectedOrder.measurements.unit || "inches"}):
+                        </span>
+                        <div className="grid grid-cols-3 gap-2 text-[11px] text-zinc-300">
+                          {selectedOrder.measurements.bust && (
+                            <div className="rounded-lg bg-zinc-900 p-2">
+                              <span className="text-zinc-500 block">Bust:</span>
+                              <span className="font-bold text-white">{selectedOrder.measurements.bust}</span>
+                            </div>
+                          )}
+                          {selectedOrder.measurements.waist && (
+                            <div className="rounded-lg bg-zinc-900 p-2">
+                              <span className="text-zinc-500 block">Waist:</span>
+                              <span className="font-bold text-white">{selectedOrder.measurements.waist}</span>
+                            </div>
+                          )}
+                          {selectedOrder.measurements.hip && (
+                            <div className="rounded-lg bg-zinc-900 p-2">
+                              <span className="text-zinc-500 block">Hip:</span>
+                              <span className="font-bold text-white">{selectedOrder.measurements.hip}</span>
+                            </div>
+                          )}
+                          {selectedOrder.measurements.lehengaLength && (
+                            <div className="rounded-lg bg-zinc-900 p-2">
+                              <span className="text-zinc-500 block">Skirt Length:</span>
+                              <span className="font-bold text-white">{selectedOrder.measurements.lehengaLength}</span>
+                            </div>
+                          )}
+                          {selectedOrder.measurements.blouseLength && (
+                            <div className="rounded-lg bg-zinc-900 p-2">
+                              <span className="text-zinc-500 block">Blouse Length:</span>
+                              <span className="font-bold text-white">{selectedOrder.measurements.blouseLength}</span>
+                            </div>
+                          )}
+                          {selectedOrder.measurements.shoulder && (
+                            <div className="rounded-lg bg-zinc-900 p-2">
+                              <span className="text-zinc-500 block">Shoulder:</span>
+                              <span className="font-bold text-white">{selectedOrder.measurements.shoulder}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {selectedOrder.notes && (
-                  <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-xs">
-                    <span className="text-zinc-500 block mb-1">Customer Special Notes:</span>
-                    <p className="text-zinc-300 italic">"{selectedOrder.notes}"</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Right Column: Measurements & Pricing */}
-              <div className="space-y-3">
-                <h4 className="font-cinzel text-xs uppercase tracking-widest text-amber-300 font-bold">
-                  Client Profile & Measurements
-                </h4>
-                <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Client Name:</span>
-                    <strong className="text-white">{selectedOrder.customerName}</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Contact Phone:</span>
-                    <span className="text-zinc-200">{selectedOrder.customerPhone}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Email Address:</span>
-                    <span className="text-zinc-200">{selectedOrder.customerEmail}</span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-zinc-500 shrink-0">Delivery Address:</span>
-                    <span className="text-zinc-200 text-right">
-                      {selectedOrder.deliveryAddress || "Not provided"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">District:</span>
-                    <span className="text-zinc-200">
-                      {selectedOrder.district || "Not provided"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-500">Postal Code:</span>
-                    <span className="text-zinc-200">
-                      {selectedOrder.postalCode || "Not provided"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t border-zinc-800 pt-2">
-                    <span className="text-zinc-500">Estimated Total Quote:</span>
-                    <strong className="font-cinzel text-sm text-amber-400">
-                      LKR {selectedOrder.totalAmount?.toLocaleString()}
-                    </strong>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-zinc-500">Deposit Paid:</span>
-                    <span className="font-semibold text-emerald-400">
-                      LKR {(selectedOrder.depositPaid || 0).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-zinc-500">Remaining Balance:</span>
-                    <span className="font-semibold text-amber-300">
-                      LKR {Math.max(0, (selectedOrder.totalAmount || 0) - (selectedOrder.depositPaid || 0)).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Measurements Table */}
-                {selectedOrder.measurements && (
-                  <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-xs">
-                    <span className="text-zinc-400 font-semibold block mb-2">
-                      Recorded Measurements ({selectedOrder.measurements.unit || "inches"}):
-                    </span>
-                    <div className="grid grid-cols-3 gap-2 text-[11px] text-zinc-300">
-                      {selectedOrder.measurements.bust && (
-                        <div className="rounded-lg bg-zinc-900 p-2">
-                          <span className="text-zinc-500 block">Bust:</span>
-                          <span className="font-bold text-white">{selectedOrder.measurements.bust}</span>
-                        </div>
-                      )}
-                      {selectedOrder.measurements.waist && (
-                        <div className="rounded-lg bg-zinc-900 p-2">
-                          <span className="text-zinc-500 block">Waist:</span>
-                          <span className="font-bold text-white">{selectedOrder.measurements.waist}</span>
-                        </div>
-                      )}
-                      {selectedOrder.measurements.hip && (
-                        <div className="rounded-lg bg-zinc-900 p-2">
-                          <span className="text-zinc-500 block">Hip:</span>
-                          <span className="font-bold text-white">{selectedOrder.measurements.hip}</span>
-                        </div>
-                      )}
-                      {selectedOrder.measurements.lehengaLength && (
-                        <div className="rounded-lg bg-zinc-900 p-2">
-                          <span className="text-zinc-500 block">Skirt Length:</span>
-                          <span className="font-bold text-white">{selectedOrder.measurements.lehengaLength}</span>
-                        </div>
-                      )}
-                      {selectedOrder.measurements.blouseLength && (
-                        <div className="rounded-lg bg-zinc-900 p-2">
-                          <span className="text-zinc-500 block">Blouse Length:</span>
-                          <span className="font-bold text-white">{selectedOrder.measurements.blouseLength}</span>
-                        </div>
-                      )}
-                      {selectedOrder.measurements.shoulder && (
-                        <div className="rounded-lg bg-zinc-900 p-2">
-                          <span className="text-zinc-500 block">Shoulder:</span>
-                          <span className="font-bold text-white">{selectedOrder.measurements.shoulder}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+              );
+            })()}
 
             {/* Direct Communication Action */}
             <div className="mt-8 pt-6 border-t border-zinc-800 flex flex-col sm:flex-row gap-4 items-center justify-between">

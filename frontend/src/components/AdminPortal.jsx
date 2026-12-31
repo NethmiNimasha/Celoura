@@ -154,6 +154,8 @@ export default function AdminPortal() {
   // Add Design State
   const [isAddDesignOpen, setIsAddDesignOpen] = useState(false);
   const [designImagePreview, setDesignImagePreview] = useState(null);
+  const [designImages, setDesignImages] = useState([null, null, null]);
+  const [activePhotoSlot, setActivePhotoSlot] = useState(0);
   const [isSubmittingDesign, setIsSubmittingDesign] = useState(false);
   const designFileInputRef = useRef(null);
 
@@ -167,16 +169,16 @@ export default function AdminPortal() {
   const [newDesign, setNewDesign] = useState({
     id: "CEL-DSG-NEW",
     title: "",
-    category: "Bridal Lehengas",
-    price: 150000,
-    priceFormatted: "LKR 150,000",
-    image: "/images/hero-lehenga.jpg",
-    fabric: "Raw Silk",
-    color: "Black & Gold",
-    embroidery: "Handcrafted Antique Gold Zardozi",
-    silhouette: "Circular Flared (6-Meter Gher)",
+    category: "Frocks & Gowns",
+    price: 3500,
+    priceFormatted: "LKR 3,500",
+    image: "/images/frock-evening.jpg",
+    fabric: "Linen",
+    color: "",
+    embroidery: "",
+    silhouette: "",
     featured: true,
-    customizable: true,
+    customizable: false,
     description: "",
   });
 
@@ -327,18 +329,48 @@ export default function AdminPortal() {
     }
   };
 
-  const handleDesignImageUpload = (file) => {
-    if (!file) return;
-    if (!file.type || !file.type.startsWith("image/")) {
-      alert("Please upload an image file (PNG, JPG, WEBP).");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setDesignImagePreview(reader.result);
-      setNewDesign((prev) => ({ ...prev, image: reader.result }));
-    };
-    reader.readAsDataURL(file);
+  const handleDesignImageUpload = (files, slotIndex = 0) => {
+    const fileList = files instanceof FileList ? Array.from(files) : [files].filter(Boolean);
+    if (fileList.length === 0) return;
+
+    fileList.slice(0, 3 - slotIndex).forEach((file, offset) => {
+      if (!file.type || !file.type.startsWith("image/")) {
+        alert("Please upload an image file (PNG, JPG, WEBP).");
+        return;
+      }
+      const targetSlot = slotIndex + offset;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setDesignImages((prev) => {
+          const next = [...prev];
+          next[targetSlot] = reader.result;
+          setDesignImagePreview(next[0] || next.find(Boolean) || null);
+          setNewDesign((prevD) => ({
+            ...prevD,
+            image: next[0] || next.find(Boolean) || prevD.image,
+            image2: next[1] || null,
+            image3: next[2] || null,
+          }));
+          return next;
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleRemoveDesignImageSlot = (slotIndex) => {
+    setDesignImages((prev) => {
+      const next = [...prev];
+      next[slotIndex] = null;
+      setDesignImagePreview(next[0] || next.find(Boolean) || null);
+      setNewDesign((prevD) => ({
+        ...prevD,
+        image: next[0] || next.find(Boolean) || "/images/frock-evening.jpg",
+        image2: next[1] || null,
+        image3: next[2] || null,
+      }));
+      return next;
+    });
   };
 
   const handleStatusChange = async (orderId, newStatus) => {
@@ -379,11 +411,13 @@ export default function AdminPortal() {
     if (!newDesign.title) return;
 
     setIsSubmittingDesign(true);
-    const finalImage = designImagePreview || newDesign.image || "/images/hero-model.jpg";
+    const finalImage = designImages[0] || designImagePreview || newDesign.image || "/images/frock-evening.jpg";
     const formattedDesign = {
       ...newDesign,
       id: newDesign.id || `CEL-DSG-${Math.floor(10 + Math.random() * 90)}`,
       image: finalImage,
+      image2: designImages[1] || null,
+      image3: designImages[2] || null,
       priceFormatted: `LKR ${Number(newDesign.price).toLocaleString()}`,
     };
 
@@ -402,19 +436,22 @@ export default function AdminPortal() {
     setIsSubmittingDesign(false);
     setIsAddDesignOpen(false);
     setDesignImagePreview(null);
+    setDesignImages([null, null, null]);
     setNewDesign({
       id: `CEL-DSG-${Math.floor(10 + Math.random() * 90)}`,
       title: "",
-      category: "Bridal Lehengas",
-      price: 150000,
-      priceFormatted: "LKR 150,000",
-      image: "/images/hero-lehenga.jpg",
-      fabric: "Pure Raw Silk & Zari",
-      color: "Black & Gold",
-      embroidery: "Handcrafted Antique Gold Zardozi",
-      silhouette: "Circular Flared (6-Meter Gher)",
+      category: "Frocks & Gowns",
+      price: 3500,
+      priceFormatted: "LKR 3,500",
+      image: "/images/frock-evening.jpg",
+      image2: null,
+      image3: null,
+      fabric: "Linen",
+      color: "",
+      embroidery: "",
+      silhouette: "",
       featured: true,
-      customizable: true,
+      customizable: false,
       description: "",
     });
     showToast("success", `New design "${formattedDesign.title}" published!`);
@@ -1323,27 +1360,69 @@ export default function AdminPortal() {
               </span>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-6 my-6 text-xs text-zinc-300">
-              <div className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-                <span className="font-bold text-amber-300 block mb-2 uppercase tracking-wider">Customer Details</span>
-                <p><strong>Name:</strong> {selectedOrderDetails.customerName}</p>
-                <p><strong>Phone:</strong> {selectedOrderDetails.customerPhone}</p>
-                <p><strong>Email:</strong> {selectedOrderDetails.customerEmail}</p>
-                <p><strong>Event Date:</strong> {selectedOrderDetails.eventDate}</p>
-                <p><strong>Delivery Address:</strong> {selectedOrderDetails.deliveryAddress || "Not provided"}</p>
-                <p><strong>District:</strong> {selectedOrderDetails.district || "Not provided"}</p>
-                <p><strong>Postal Code:</strong> {selectedOrderDetails.postalCode || "Not provided"}</p>
-              </div>
+            {(() => {
+              const isCustomOrder = Boolean(
+                selectedOrderDetails.isCustomDesign || selectedOrderDetails.customReferenceImage
+              );
 
-              <div className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-                <span className="font-bold text-amber-300 block mb-2 uppercase tracking-wider">Garment Choice</span>
-                <p><strong>Design:</strong> {selectedOrderDetails.designTitle}</p>
-                <p><strong>Silhouette:</strong> {selectedOrderDetails.silhouette}</p>
-                <p><strong>Colour:</strong> {selectedOrderDetails.colour}</p>
-                <p><strong>Fabric:</strong> {selectedOrderDetails.fabric}</p>
-                <p><strong>Quote Total:</strong> LKR {selectedOrderDetails.totalAmount?.toLocaleString()}</p>
-              </div>
-            </div>
+              return (
+                <div className="grid sm:grid-cols-2 gap-6 my-6 text-xs text-zinc-300">
+                  <div className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                    <span className="font-bold text-amber-300 block mb-2 uppercase tracking-wider">
+                      Customer Details
+                    </span>
+                    <p><strong>Name:</strong> {selectedOrderDetails.customerName}</p>
+                    <p><strong>Phone:</strong> {selectedOrderDetails.customerPhone}</p>
+                    <p><strong>Email:</strong> {selectedOrderDetails.customerEmail}</p>
+                    {isCustomOrder && selectedOrderDetails.eventDate && (
+                      <p><strong>Event Date:</strong> {selectedOrderDetails.eventDate}</p>
+                    )}
+                    <p><strong>Delivery Address:</strong> {selectedOrderDetails.deliveryAddress || "Not provided"}</p>
+                    <p><strong>District:</strong> {selectedOrderDetails.district || "Not provided"}</p>
+                    <p><strong>Postal Code:</strong> {selectedOrderDetails.postalCode || "Not provided"}</p>
+                  </div>
+
+                  <div className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+                    <span className="font-bold text-amber-300 block mb-2 uppercase tracking-wider">
+                      {isCustomOrder ? "Custom Design Details" : "Collection Order Details"}
+                    </span>
+                    <p>
+                      <strong>Order Type:</strong>{" "}
+                      <span className="text-amber-300">
+                        {isCustomOrder ? "Custom Design" : "Our Collection"}
+                      </span>
+                    </p>
+                    {isCustomOrder ? (
+                      <>
+                        <p><strong>Design:</strong> {selectedOrderDetails.designTitle}</p>
+                        <p><strong>Colour:</strong> {selectedOrderDetails.colour}</p>
+                        <p><strong>Fabric:</strong> {selectedOrderDetails.fabric}</p>
+                        {selectedOrderDetails.notes && (
+                          <p><strong>Notes:</strong> {selectedOrderDetails.notes}</p>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <p><strong>Design:</strong> {selectedOrderDetails.designTitle}</p>
+                        {selectedOrderDetails.garmentCategory && (
+                          <p><strong>Category:</strong> {selectedOrderDetails.garmentCategory}</p>
+                        )}
+                        {selectedOrderDetails.silhouette && (
+                          <p><strong>Selected Size:</strong> {selectedOrderDetails.silhouette}</p>
+                        )}
+                        {selectedOrderDetails.paymentMethod && (
+                          <p><strong>Payment Method:</strong> {selectedOrderDetails.paymentMethod}</p>
+                        )}
+                        <p><strong>Order Total:</strong> LKR {selectedOrderDetails.totalAmount?.toLocaleString()}</p>
+                        {selectedOrderDetails.notes && (
+                          <p><strong>Items:</strong> {selectedOrderDetails.notes}</p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Atelier Financial & Billing Summary */}
             <div className="rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 mb-6">
@@ -1490,15 +1569,18 @@ export default function AdminPortal() {
                       <p><strong className="text-white">Client Notes:</strong> {selectedOrderDetails.customDesignNotes}</p>
                     )}
                     <span className="inline-block text-[10px] text-amber-400 font-bold bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-500/30 mt-1">
-                      {selectedOrderDetails.isCustomDesign ? "Custom Client Upload" : "Catalogue Foundation"}
+                      {selectedOrderDetails.isCustomDesign || selectedOrderDetails.customReferenceImage
+                        ? "Custom Client Upload"
+                        : "Our Collection"}
                     </span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Measurements Section */}
-            {selectedOrderDetails.measurements && (
+            {/* Measurements Section (Custom Design Orders Only) */}
+            {(selectedOrderDetails.isCustomDesign || selectedOrderDetails.customReferenceImage) &&
+              selectedOrderDetails.measurements && (
               <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 mb-6">
                 <span className="font-bold text-amber-300 block mb-3 text-xs uppercase tracking-wider">
                   Client Measurements ({selectedOrderDetails.measurements.unit || "inches"})
@@ -1571,96 +1653,73 @@ export default function AdminPortal() {
                 <span>Add Haute Design to Catalogue</span>
               </h3>
               <p className="text-xs text-zinc-400 mt-1">
-                New designs will immediately become available in the catalogue and for clients ordering bespoke fittings.
+                New designs will immediately become available in your collection.
               </p>
             </div>
 
             <form onSubmit={handleAddDesignSubmit} className="space-y-4 text-xs">
-              {/* Image Upload & Preview Section */}
+              {/* Image Upload & Preview Section (Up to 3 Photos) */}
               <div>
-                <label className="text-zinc-300 block mb-1.5 font-medium flex items-center justify-between">
-                  <span>Garment Photo *</span>
-                  <span className="text-[11px] text-amber-400">Custom Photo or High-Res Preset</span>
+                <label className="text-zinc-300 block mb-1.5 font-medium">
+                  <span>Garment Photos (Up to 3) *</span>
                 </label>
 
                 <input
                   type="file"
                   ref={designFileInputRef}
                   accept="image/*"
+                  multiple
                   className="hidden"
-                  onChange={(e) => handleDesignImageUpload(e.target.files?.[0])}
+                  onChange={(e) => {
+                    handleDesignImageUpload(e.target.files, activePhotoSlot);
+                    e.target.value = "";
+                  }}
                 />
 
-                {designImagePreview ? (
-                  <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden border-2 border-amber-500/50 bg-black shadow-gold-sm mb-3">
-                    <img
-                      src={designImagePreview}
-                      alt="New Design Preview"
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute bottom-3 right-3 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => designFileInputRef.current?.click()}
-                        className="rounded-full bg-black/80 px-3 py-1.5 text-[11px] font-semibold text-amber-300 border border-amber-400/50 hover:bg-black"
+                <div className="grid grid-cols-3 gap-3 mb-2">
+                  {[0, 1, 2].map((slot) => {
+                    const img = designImages[slot];
+                    return img ? (
+                      <div
+                        key={slot}
+                        className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden border-2 border-amber-500/50 bg-black shadow-gold-sm group"
                       >
-                        Change Photo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDesignImagePreview(null)}
-                        className="rounded-full bg-red-900/80 px-3 py-1.5 text-[11px] font-semibold text-red-200 border border-red-500/50 hover:bg-red-800"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => designFileInputRef.current?.click()}
-                    className="border-2 border-dashed border-zinc-700 hover:border-amber-400 rounded-2xl p-6 text-center cursor-pointer transition bg-zinc-950/60 hover:bg-zinc-900/60 group mb-3"
-                  >
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-400/10 text-amber-400 group-hover:scale-110 transition">
-                      <UploadCloud className="h-6 w-6" />
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-white">
-                      Click to upload garment photograph
-                    </p>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
-                      Supports JPG, PNG, WEBP from your computer
-                    </p>
-                  </div>
-                )}
-
-                {/* Quick Presets Picker */}
-                <div>
-                  <span className="text-[11px] text-zinc-400 block mb-1.5">Or choose an atelier studio preset:</span>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { name: "Gold Frock", img: "/images/frock-evening.jpg" },
-                      { name: "Bridal Blouse", img: "/images/saree-blouse.jpg" },
-                      { name: "Flared Skirt", img: "/images/skirt-flare.jpg" },
-                      { name: "Ivory Dream", img: "/images/ivory-dream.jpg" },
-                      { name: "Wine Velvet", img: "/images/wine-elegance.jpg" },
-                      { name: "Rose Saree", img: "/images/saree-pink.jpg" },
-                    ].map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
+                        <img
+                          src={img}
+                          alt={`Design Photo ${slot + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                          {slot === 0 ? "Main" : `Photo ${slot + 1}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDesignImageSlot(slot)}
+                          className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-900/90 text-red-100 hover:bg-red-700 text-xs"
+                          title="Remove photo"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        key={slot}
                         onClick={() => {
-                          setDesignImagePreview(preset.img);
-                          setNewDesign((prev) => ({ ...prev, image: preset.img }));
+                          setActivePhotoSlot(slot);
+                          designFileInputRef.current?.click();
                         }}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] transition ${
-                          designImagePreview === preset.img
-                            ? "border-amber-400 bg-amber-400/20 text-amber-300 font-bold"
-                            : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:text-white"
-                        }`}
+                        className="aspect-[3/4] border-2 border-dashed border-zinc-700 hover:border-amber-400 rounded-2xl p-3 text-center cursor-pointer transition bg-zinc-950/60 hover:bg-zinc-900/60 flex flex-col items-center justify-center gap-1.5 group"
                       >
-                        {preset.name}
-                      </button>
-                    ))}
-                  </div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400/10 text-amber-400 group-hover:scale-110 transition">
+                          <UploadCloud className="h-5 w-5" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-white">
+                          {slot === 0 ? "Photo 1 (Main)" : `Photo ${slot + 1}`}
+                        </span>
+                        <span className="text-[10px] text-zinc-500">JPG / PNG / WEBP</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1695,44 +1754,14 @@ export default function AdminPortal() {
                 </div>
 
                 <div>
-                  <label className="text-zinc-300 block mb-1 font-medium">Starting Price (LKR) *</label>
+                  <label className="text-zinc-300 block mb-1 font-medium">Price (LKR) *</label>
                   <input
                     type="number"
                     required
-                    min={1000}
+                    min={500}
                     value={newDesign.price}
                     onChange={(e) => setNewDesign({ ...newDesign, price: Number(e.target.value) })}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Silhouette & Embroidery */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-zinc-300 block mb-1 font-medium">Silhouette</label>
-                  <select
-                    value={newDesign.silhouette}
-                    onChange={(e) => setNewDesign({ ...newDesign, silhouette: e.target.value })}
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
-                  >
-                    <option value="Circular Flared (6-Meter Gher)">Circular Flared (6-Meter Gher)</option>
-                    <option value="Heavy A-Line Flare with Triple Can-Can">Heavy A-Line Flare with Triple Can-Can</option>
-                    <option value="Flared Trail Skirt with Structured Waist">Flared Trail Skirt with Structured Waist</option>
-                    <option value="Princess Cut Bridal Blouse">Princess Cut Bridal Blouse</option>
-                    <option value="A-Line Flared Frock">A-Line Flared Frock</option>
-                    <option value="Paneled Fluted Mermaid">Paneled Fluted Mermaid</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-zinc-300 block mb-1 font-medium">Embroidery Style</label>
-                  <input
-                    type="text"
-                    value={newDesign.embroidery}
-                    onChange={(e) => setNewDesign({ ...newDesign, embroidery: e.target.value })}
-                    placeholder="e.g. Handcrafted Antique Gold Zardozi & Dabka"
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
                   />
                 </div>
               </div>
@@ -1741,13 +1770,17 @@ export default function AdminPortal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-zinc-300 block mb-1 font-medium">Fabric Type</label>
-                  <input
-                    type="text"
+                  <select
                     value={newDesign.fabric}
                     onChange={(e) => setNewDesign({ ...newDesign, fabric: e.target.value })}
-                    placeholder="e.g. Pure Raw Silk & Italian Velvet"
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
-                  />
+                  >
+                    <option value="Linen">Linen</option>
+                    <option value="Italian Crush">Italian Crush</option>
+                    <option value="Masha">Masha</option>
+                    <option value="Rose Linen">Rose Linen</option>
+                    <option value="Lase Cotton">Lase Cotton</option>
+                  </select>
                 </div>
 
                 <div>
@@ -1756,20 +1789,20 @@ export default function AdminPortal() {
                     type="text"
                     value={newDesign.color}
                     onChange={(e) => setNewDesign({ ...newDesign, color: e.target.value })}
-                    placeholder="e.g. Obsidian Black & Imperial Gold"
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
+                    placeholder="e.g. Emerald Green, Ivory, Black"
+                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
                   />
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label className="text-zinc-300 block mb-1 font-medium">Couture Description</label>
+                <label className="text-zinc-300 block mb-1 font-medium">Description</label>
                 <textarea
                   rows={3}
                   value={newDesign.description}
                   onChange={(e) => setNewDesign({ ...newDesign, description: e.target.value })}
-                  placeholder="Artisan craftsmanship details, embroidery motifs, fitting recommendations..."
+                  placeholder="Describe the dress style, fabric feel, and occasion..."
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
                 />
               </div>
@@ -1840,9 +1873,8 @@ export default function AdminPortal() {
             <form onSubmit={handleUpdateDesignSubmit} className="space-y-4 text-xs">
               {/* Image Upload & Preview Section */}
               <div>
-                <label className="text-zinc-300 block mb-1.5 font-medium flex items-center justify-between">
+                <label className="text-zinc-300 block mb-1.5 font-medium">
                   <span>Garment Photo *</span>
-                  <span className="text-[11px] text-amber-400">Custom Photo or High-Res Preset</span>
                 </label>
 
                 <input
