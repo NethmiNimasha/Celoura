@@ -171,7 +171,7 @@ export default function AdminPortal() {
   const editFileInputRef = useRef(null);
 
   const [newDesign, setNewDesign] = useState({
-    id: "CEL-DSG-NEW",
+    id: "",
     title: "",
     category: "Frocks & Gowns",
     price: 3500,
@@ -417,10 +417,14 @@ export default function AdminPortal() {
 
     setIsSubmittingDesign(true);
     const finalImage = designImages[0] || designImagePreview || newDesign.image || "/images/frock-evening.jpg";
+    const uniqueId =
+      newDesign.id && newDesign.id !== "CEL-DSG-NEW"
+        ? newDesign.id
+        : `CEL-DSG-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`;
     const normalizedSizeStock = parseSizeStock(newDesign.sizeStock);
-    const formattedDesign = {
+    let formattedDesign = {
       ...newDesign,
-      id: newDesign.id || `CEL-DSG-${Math.floor(10 + Math.random() * 90)}`,
+      id: uniqueId,
       image: finalImage,
       image2: designImages[1] || null,
       image3: designImages[2] || null,
@@ -428,24 +432,30 @@ export default function AdminPortal() {
       priceFormatted: `LKR ${Number(newDesign.price).toLocaleString()}`,
     };
 
-    // Optimistically update locally
-    const updatedDesigns = [formattedDesign, ...designs];
-    setDesigns(updatedDesigns);
-    saveDesigns(updatedDesigns);
-
     // Save to Spring Boot PostgreSQL backend
     try {
-      await createDesignApi(formattedDesign);
+      const savedFromBackend = await createDesignApi(formattedDesign);
+      if (savedFromBackend && savedFromBackend.id) {
+        formattedDesign = savedFromBackend;
+      }
     } catch (err) {
       console.warn("Backend design save warning:", err);
     }
+
+    // Update local state without overwriting other designs
+    const updatedDesigns = [
+      formattedDesign,
+      ...designs.filter((d) => d.id !== formattedDesign.id),
+    ];
+    setDesigns(updatedDesigns);
+    saveDesigns(updatedDesigns);
 
     setIsSubmittingDesign(false);
     setIsAddDesignOpen(false);
     setDesignImagePreview(null);
     setDesignImages([null, null, null]);
     setNewDesign({
-      id: `CEL-DSG-${Math.floor(10 + Math.random() * 90)}`,
+      id: "",
       title: "",
       category: "Frocks & Gowns",
       price: 3500,

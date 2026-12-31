@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class DesignService {
@@ -36,6 +37,14 @@ public class DesignService {
     }
 
     public Design saveDesign(Design design) {
+        String id = design.getId();
+        if (id == null || id.isBlank() || "CEL-DSG-NEW".equalsIgnoreCase(id) || designRepository.existsById(id)) {
+            String generatedId;
+            do {
+                generatedId = "CEL-DSG-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+            } while (designRepository.existsById(generatedId));
+            design.setId(generatedId);
+        }
         return designRepository.save(design);
     }
 

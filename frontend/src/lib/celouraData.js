@@ -55,12 +55,28 @@ export function getSavedDesigns() {
   }
 }
 
+function stripLargeDesignDataUrls(design) {
+  if (!design || typeof design !== "object") return design;
+  const copy = { ...design };
+  for (const key of ["image", "image2", "image3"]) {
+    if (typeof copy[key] === "string" && copy[key].startsWith("data:") && copy[key].length > 32768) {
+      copy[key] = null;
+    }
+  }
+  return copy;
+}
+
 export function saveDesigns(designs) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem("celoura_designs", JSON.stringify(designs));
   } catch (e) {
-    console.error(e);
+    try {
+      const compact = Array.isArray(designs) ? designs.map(stripLargeDesignDataUrls) : designs;
+      localStorage.setItem("celoura_designs", JSON.stringify(compact));
+    } catch (retryErr) {
+      console.warn("Unable to cache designs in localStorage (quota exceeded):", retryErr);
+    }
   }
 }
 
