@@ -167,6 +167,8 @@ export default function AdminPortal() {
   const [editingDesign, setEditingDesign] = useState(null);
   const [isEditDesignOpen, setIsEditDesignOpen] = useState(false);
   const [editImagePreview, setEditImagePreview] = useState(null);
+  const [editDesignImages, setEditDesignImages] = useState([null, null, null]);
+  const [editActivePhotoSlot, setEditActivePhotoSlot] = useState(0);
   const [isUpdatingDesign, setIsUpdatingDesign] = useState(false);
   const editFileInputRef = useRef(null);
 
@@ -495,21 +497,56 @@ export default function AdminPortal() {
       sizeStock: parseSizeStock(design.sizeStock),
     });
     setEditImagePreview(design.image);
+    setEditDesignImages([
+      design.image || null,
+      design.image2 || null,
+      design.image3 || null,
+    ]);
     setIsEditDesignOpen(true);
   };
 
-  const handleEditDesignImageUpload = (file) => {
-    if (!file) return;
-    if (!file.type || !file.type.startsWith("image/")) {
-      alert("Please upload an image file (PNG, JPG, WEBP).");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setEditImagePreview(reader.result);
-      setEditingDesign((prev) => ({ ...prev, image: reader.result }));
-    };
-    reader.readAsDataURL(file);
+  const handleEditDesignImageUpload = (files, slotIndex = 0) => {
+    const fileList = files instanceof FileList ? Array.from(files) : [files].filter(Boolean);
+    if (fileList.length === 0) return;
+
+    fileList.slice(0, 3 - slotIndex).forEach((file, offset) => {
+      if (!file.type || !file.type.startsWith("image/")) {
+        alert("Please upload an image file (PNG, JPG, WEBP).");
+        return;
+      }
+      const targetSlot = slotIndex + offset;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setEditDesignImages((prev) => {
+          const next = [...prev];
+          next[targetSlot] = reader.result;
+          setEditImagePreview(next[0] || next.find(Boolean) || null);
+          setEditingDesign((prevD) => ({
+            ...prevD,
+            image: next[0] || next.find(Boolean) || prevD.image,
+            image2: next[1] || null,
+            image3: next[2] || null,
+          }));
+          return next;
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleRemoveEditDesignImageSlot = (slotIndex) => {
+    setEditDesignImages((prev) => {
+      const next = [...prev];
+      next[slotIndex] = null;
+      setEditImagePreview(next[0] || next.find(Boolean) || null);
+      setEditingDesign((prevD) => ({
+        ...prevD,
+        image: next[0] || next.find(Boolean) || "/images/frock-evening.jpg",
+        image2: next[1] || null,
+        image3: next[2] || null,
+      }));
+      return next;
+    });
   };
 
   const handleUpdateDesignSubmit = async (e) => {
@@ -517,11 +554,13 @@ export default function AdminPortal() {
     if (!editingDesign || !editingDesign.title) return;
 
     setIsUpdatingDesign(true);
-    const finalImage = editImagePreview || editingDesign.image || "/images/hero-model.jpg";
+    const finalImage = editDesignImages[0] || editImagePreview || editingDesign.image || "/images/frock-evening.jpg";
     const normalizedSizeStock = parseSizeStock(editingDesign.sizeStock);
     const formattedDesign = {
       ...editingDesign,
       image: finalImage,
+      image2: editDesignImages[1] || null,
+      image3: editDesignImages[2] || null,
       sizeStock: JSON.stringify(normalizedSizeStock),
       priceFormatted: `LKR ${Number(editingDesign.price).toLocaleString()}`,
     };
@@ -542,6 +581,7 @@ export default function AdminPortal() {
     setIsEditDesignOpen(false);
     setEditingDesign(null);
     setEditImagePreview(null);
+    setEditDesignImages([null, null, null]);
     showToast("success", `Design "${formattedDesign.title}" updated.`);
   };
 
@@ -1966,93 +2006,68 @@ export default function AdminPortal() {
             </div>
 
             <form onSubmit={handleUpdateDesignSubmit} className="space-y-4 text-xs">
-              {/* Image Upload & Preview Section */}
+              {/* Image Upload & Preview Section (Up to 3 Photos) */}
               <div>
                 <label className="text-zinc-300 block mb-1.5 font-medium">
-                  <span>Garment Photo *</span>
+                  <span>Garment Photos (Up to 3) *</span>
                 </label>
 
                 <input
                   type="file"
                   ref={editFileInputRef}
                   accept="image/*"
+                  multiple
                   className="hidden"
-                  onChange={(e) => handleEditDesignImageUpload(e.target.files?.[0])}
+                  onChange={(e) => {
+                    handleEditDesignImageUpload(e.target.files, editActivePhotoSlot);
+                    e.target.value = "";
+                  }}
                 />
 
-                {editImagePreview ? (
-                  <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden border-2 border-amber-500/50 bg-black shadow-gold-sm mb-3">
-                    <img
-                      src={editImagePreview}
-                      alt="Edit Design Preview"
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute bottom-3 right-3 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => editFileInputRef.current?.click()}
-                        className="rounded-full bg-black/80 px-3 py-1.5 text-[11px] font-semibold text-amber-300 border border-amber-400/50 hover:bg-black"
+                <div className="grid grid-cols-3 gap-3 mb-2">
+                  {[0, 1, 2].map((slot) => {
+                    const img = editDesignImages[slot];
+                    return img ? (
+                      <div
+                        key={slot}
+                        className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden border-2 border-amber-500/50 bg-black shadow-gold-sm group"
                       >
-                        Change Photo
-                      </button>
-                      <button
-                        type="button"
+                        <img
+                          src={img}
+                          alt={`Design Photo ${slot + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                          {slot === 0 ? "Main" : `Photo ${slot + 1}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveEditDesignImageSlot(slot)}
+                          className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-900/90 text-red-100 hover:bg-red-700 text-xs"
+                          title="Remove photo"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        key={slot}
                         onClick={() => {
-                          setEditImagePreview(null);
-                          setEditingDesign((prev) => ({ ...prev, image: "" }));
+                          setEditActivePhotoSlot(slot);
+                          editFileInputRef.current?.click();
                         }}
-                        className="rounded-full bg-red-900/80 px-3 py-1.5 text-[11px] font-semibold text-red-200 border border-red-500/50 hover:bg-red-800"
+                        className="aspect-[3/4] border-2 border-dashed border-zinc-700 hover:border-amber-400 rounded-2xl p-3 text-center cursor-pointer transition bg-zinc-950/60 hover:bg-zinc-900/60 flex flex-col items-center justify-center gap-1.5 group"
                       >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => editFileInputRef.current?.click()}
-                    className="border-2 border-dashed border-zinc-700 hover:border-amber-400 rounded-2xl p-6 text-center cursor-pointer transition bg-zinc-950/60 hover:bg-zinc-900/60 group mb-3"
-                  >
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-400/10 text-amber-400 group-hover:scale-110 transition">
-                      <UploadCloud className="h-6 w-6" />
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-white">
-                      Click to upload new garment photograph
-                    </p>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
-                      Supports JPG, PNG, WEBP from your computer
-                    </p>
-                  </div>
-                )}
-
-                {/* Quick Presets Picker */}
-                <div>
-                  <span className="text-[11px] text-zinc-400 block mb-1.5">Or choose an atelier studio preset:</span>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { name: "Gold Frock", img: "/images/frock-evening.jpg" },
-                      { name: "Bridal Blouse", img: "/images/saree-blouse.jpg" },
-                      { name: "Flared Skirt", img: "/images/skirt-flare.jpg" },
-                      { name: "Ivory Dream", img: "/images/ivory-dream.jpg" },
-                      { name: "Wine Velvet", img: "/images/wine-elegance.jpg" },
-                      { name: "Rose Saree", img: "/images/saree-pink.jpg" },
-                    ].map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() => {
-                          setEditImagePreview(preset.img);
-                          setEditingDesign((prev) => ({ ...prev, image: preset.img }));
-                        }}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] transition ${
-                          editImagePreview === preset.img
-                            ? "border-amber-400 bg-amber-400/20 text-amber-300 font-bold"
-                            : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:text-white"
-                        }`}
-                      >
-                        {preset.name}
-                      </button>
-                    ))}
-                  </div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400/10 text-amber-400 group-hover:scale-110 transition">
+                          <UploadCloud className="h-5 w-5" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-white">
+                          {slot === 0 ? "Photo 1 (Main)" : `Photo ${slot + 1}`}
+                        </span>
+                        <span className="text-[10px] text-zinc-500">JPG / PNG / WEBP</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2062,7 +2077,7 @@ export default function AdminPortal() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Royal Jahanara Velvet Lehenga"
+                  placeholder="e.g. Emerald Evening Gown"
                   value={editingDesign.title || ""}
                   onChange={(e) => setEditingDesign({ ...editingDesign, title: e.target.value })}
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
@@ -2074,7 +2089,7 @@ export default function AdminPortal() {
                 <div>
                   <label className="text-zinc-300 block mb-1 font-medium">Category *</label>
                   <select
-                    value={editingDesign.category || "Bridal Lehengas"}
+                    value={editingDesign.category || "Frocks & Gowns"}
                     onChange={(e) => setEditingDesign({ ...editingDesign, category: e.target.value })}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
                   >
@@ -2087,44 +2102,14 @@ export default function AdminPortal() {
                 </div>
 
                 <div>
-                  <label className="text-zinc-300 block mb-1 font-medium">Starting Price (LKR) *</label>
+                  <label className="text-zinc-300 block mb-1 font-medium">Price (LKR) *</label>
                   <input
                     type="number"
                     required
-                    min={1000}
+                    min={500}
                     value={editingDesign.price || 0}
                     onChange={(e) => setEditingDesign({ ...editingDesign, price: Number(e.target.value) })}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Silhouette & Embroidery */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-zinc-300 block mb-1 font-medium">Silhouette</label>
-                  <select
-                    value={editingDesign.silhouette || "Circular Flared (6-Meter Gher)"}
-                    onChange={(e) => setEditingDesign({ ...editingDesign, silhouette: e.target.value })}
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
-                  >
-                    <option value="Circular Flared (6-Meter Gher)">Circular Flared (6-Meter Gher)</option>
-                    <option value="Heavy A-Line Flare with Triple Can-Can">Heavy A-Line Flare with Triple Can-Can</option>
-                    <option value="Flared Trail Skirt with Structured Waist">Flared Trail Skirt with Structured Waist</option>
-                    <option value="Princess Cut Bridal Blouse">Princess Cut Bridal Blouse</option>
-                    <option value="A-Line Flared Frock">A-Line Flared Frock</option>
-                    <option value="Paneled Fluted Mermaid">Paneled Fluted Mermaid</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-zinc-300 block mb-1 font-medium">Embroidery Style</label>
-                  <input
-                    type="text"
-                    value={editingDesign.embroidery || ""}
-                    onChange={(e) => setEditingDesign({ ...editingDesign, embroidery: e.target.value })}
-                    placeholder="e.g. Handcrafted Antique Gold Zardozi & Dabka"
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
                   />
                 </div>
               </div>
@@ -2133,13 +2118,17 @@ export default function AdminPortal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-zinc-300 block mb-1 font-medium">Fabric Type</label>
-                  <input
-                    type="text"
-                    value={editingDesign.fabric || ""}
+                  <select
+                    value={editingDesign.fabric || "Linen"}
                     onChange={(e) => setEditingDesign({ ...editingDesign, fabric: e.target.value })}
-                    placeholder="e.g. Pure Raw Silk & Italian Velvet"
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
-                  />
+                  >
+                    <option value="Linen">Linen</option>
+                    <option value="Italian Crush">Italian Crush</option>
+                    <option value="Masha">Masha</option>
+                    <option value="Rose Linen">Rose Linen</option>
+                    <option value="Lase Cotton">Lase Cotton</option>
+                  </select>
                 </div>
 
                 <div>
@@ -2148,8 +2137,8 @@ export default function AdminPortal() {
                     type="text"
                     value={editingDesign.color || ""}
                     onChange={(e) => setEditingDesign({ ...editingDesign, color: e.target.value })}
-                    placeholder="e.g. Obsidian Black & Imperial Gold"
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none"
+                    placeholder="e.g. Emerald Green, Ivory, Black"
+                    className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
                   />
                 </div>
               </div>
@@ -2193,12 +2182,12 @@ export default function AdminPortal() {
 
               {/* Description */}
               <div>
-                <label className="text-zinc-300 block mb-1 font-medium">Couture Description</label>
+                <label className="text-zinc-300 block mb-1 font-medium">Description</label>
                 <textarea
                   rows={3}
                   value={editingDesign.description || ""}
                   onChange={(e) => setEditingDesign({ ...editingDesign, description: e.target.value })}
-                  placeholder="Artisan craftsmanship details, embroidery motifs, fitting recommendations..."
+                  placeholder="Describe the dress style, fabric feel, and occasion..."
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none placeholder-zinc-500"
                 />
               </div>
