@@ -11,7 +11,11 @@ import {
   ShieldCheck, 
   Crown,
   User,
-  Sparkles
+  Sparkles,
+  ShoppingBag,
+  Trash2,
+  X,
+  ArrowRight
 } from "lucide-react";
 import { BUSINESS_INFO } from "../lib/celouraData";
 import { getStoredUser } from "../lib/api";
@@ -20,6 +24,8 @@ export default function Navbar() {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  const [cartItems, setCartItems] = useState([]);
+  const [showCartDrawer, setShowCartDrawer] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -31,18 +37,44 @@ export default function Navbar() {
     };
     window.addEventListener("scroll", handleScroll);
 
-    // Track user login state for dynamic navbar options
     const updateAuth = () => {
       setCurrentUser(getStoredUser());
     };
+    const updateCart = () => {
+      try {
+        const raw = localStorage.getItem("celoura_cart");
+        setCartItems(raw ? JSON.parse(raw) : []);
+      } catch {
+        setCartItems([]);
+      }
+    };
+
     updateAuth();
+    updateCart();
     window.addEventListener("storage", updateAuth);
+    window.addEventListener("storage", updateCart);
+    window.addEventListener("celoura_cart_updated", updateCart);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("storage", updateAuth);
+      window.removeEventListener("storage", updateCart);
+      window.removeEventListener("celoura_cart_updated", updateCart);
     };
   }, [pathname]);
+
+  const totalCartCount = cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const totalCartAmount = cartItems.reduce(
+    (sum, item) => sum + Number(item.price || 0) * (item.quantity || 1),
+    0
+  );
+
+  const handleRemoveCartItem = (id, size) => {
+    const updated = cartItems.filter((item) => !(item.id === id && item.size === size));
+    setCartItems(updated);
+    localStorage.setItem("celoura_cart", JSON.stringify(updated));
+    window.dispatchEvent(new Event("celoura_cart_updated"));
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full transition-all duration-300">
@@ -196,9 +228,107 @@ export default function Navbar() {
                 Signup
               </Link>
             )}
+
+            {/* Cart Button */}
+            <button
+              type="button"
+              onClick={() => setShowCartDrawer(true)}
+              aria-label="Open shopping cart"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-amber-500/40 bg-zinc-900/90 text-amber-300 hover:border-amber-400 transition-colors"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              {totalCartCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-black">
+                  {totalCartCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </nav>
+
+      {/* Slide-over Cart Drawer */}
+      {showCartDrawer && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-[#0b0b10] border-l border-amber-500/30 h-full flex flex-col justify-between p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+              <h3 className="font-cinzel text-lg font-bold text-white flex items-center gap-2">
+                <ShoppingBag className="h-4 w-4 text-amber-400" />
+                <span>Your Cart ({totalCartCount})</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCartDrawer(false)}
+                className="text-zinc-400 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto py-4 space-y-3">
+              {cartItems.length === 0 ? (
+                <p className="text-xs text-zinc-400 text-center py-12">
+                  Your cart is empty.
+                </p>
+              ) : (
+                cartItems.map((item) => (
+                  <div
+                    key={`${item.id}-${item.size}`}
+                    className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3"
+                  >
+                    <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-cinzel text-xs font-bold text-white truncate">
+                        {item.title}
+                      </h4>
+                      <p className="text-[11px] text-zinc-400">
+                        Size: {item.size} · Qty: {item.quantity}
+                      </p>
+                      <p className="text-xs font-bold text-amber-300 mt-0.5">
+                        LKR {(Number(item.price || 0) * (item.quantity || 1)).toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveCartItem(item.id, item.size)}
+                      className="p-1.5 text-zinc-500 hover:text-red-400"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {cartItems.length > 0 && (
+              <div className="border-t border-zinc-800 pt-4 space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-zinc-400">Subtotal</span>
+                  <strong className="font-cinzel text-amber-300">
+                    LKR {totalCartAmount.toLocaleString()}.00
+                  </strong>
+                </div>
+                <Link
+                  href={`/order?design=${encodeURIComponent(cartItems[0].id)}&size=${encodeURIComponent(cartItems[0].size)}`}
+                  onClick={() => setShowCartDrawer(false)}
+                  className="btn-gold w-full flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-extrabold uppercase tracking-wider text-black"
+                >
+                  <span>Proceed to Order</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

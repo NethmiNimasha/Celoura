@@ -12,13 +12,14 @@ import {
   Minus,
   Plus,
   Zap,
-  MessageCircle,
+  ShoppingCart,
   CheckCircle2,
   Star,
   ChevronRight,
   X,
   Loader2,
   ArrowLeft,
+  Check,
 } from "lucide-react";
 import {
   BUSINESS_INFO,
@@ -29,7 +30,7 @@ import {
 } from "../../../lib/celouraData";
 import { getAllDesignsApi, createReviewApi } from "../../../lib/api";
 
-const FITTING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "Custom"];
+const FITTING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 const SIZE_CHART = [
   { size: "XS", bust: '32"', waist: '24"', hip: '34"' },
@@ -54,6 +55,7 @@ export default function ProductDetailPage() {
   const [designRatings, setDesignRatings] = useState({});
   const [hoverStar, setHoverStar] = useState(undefined);
   const [justRated, setJustRated] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   useEffect(() => {
     const cachedRatings = getSavedDesignRatings();
@@ -146,9 +148,42 @@ export default function ProductDetailPage() {
   const unitPrice = Number(design.price || 0);
   const totalPrice = unitPrice * quantity;
 
-  const handleOrderNow = () => {
-    const sizeParam = selectedSize !== "Custom" ? `&size=${encodeURIComponent(selectedSize)}` : "";
-    router.push(`/order?design=${encodeURIComponent(design.id)}${sizeParam}`);
+  const handleAddToCart = () => {
+    if (!design || typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem("celoura_cart");
+      const cart = raw ? JSON.parse(raw) : [];
+      const existingIdx = cart.findIndex(
+        (item) => item.id === design.id && item.size === selectedSize
+      );
+      if (existingIdx >= 0) {
+        cart[existingIdx].quantity += quantity;
+      } else {
+        cart.push({
+          id: design.id,
+          title: design.title,
+          image: design.image,
+          category: design.category,
+          size: selectedSize,
+          quantity,
+          price: unitPrice,
+        });
+      }
+      localStorage.setItem("celoura_cart", JSON.stringify(cart));
+      window.dispatchEvent(new Event("celoura_cart_updated"));
+      setAddedToCart(true);
+      setTimeout(() => setAddedToCart(false), 2000);
+    } catch (err) {
+      console.error("Failed to add to cart:", err);
+    }
+  };
+
+  const handleBuyNow = () => {
+    router.push(
+      `/order?design=${encodeURIComponent(design.id)}&size=${encodeURIComponent(
+        selectedSize
+      )}&qty=${quantity}`
+    );
   };
 
   return (
@@ -319,7 +354,7 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* Quantity + Order Actions */}
+          {/* Quantity + Add to Cart + Buy Now */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
             {/* Quantity Stepper */}
             <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 sm:w-32">
@@ -342,36 +377,40 @@ export default function ProductDetailPage() {
               </button>
             </div>
 
-            {/* Customize & Order Now */}
+            {/* Add to Cart */}
             <button
               type="button"
-              onClick={handleOrderNow}
-              className="btn-gold flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-gold-md"
+              onClick={handleAddToCart}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-amber-400 bg-zinc-950 px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-amber-300 hover:bg-amber-400/10 transition-all shadow-gold-sm"
             >
-              <Zap className="h-4 w-4 fill-black" />
-              <span>Customize &amp; Order Now</span>
+              {addedToCart ? (
+                <>
+                  <Check className="h-4 w-4 text-emerald-400" />
+                  <span className="text-emerald-400">Added to Cart</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="h-4 w-4" />
+                  <span>Add to Cart</span>
+                </>
+              )}
             </button>
 
-            {/* WhatsApp Inquiry */}
-            <a
-              href={`${BUSINESS_INFO.whatsappUrl}&text=Hello%20Celoura,%20I%20would%20like%20to%20order%20${encodeURIComponent(
-                design.title
-              )}%20(Size:%20${encodeURIComponent(selectedSize)})`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-gold-outline inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-amber-300"
+            {/* Buy Now */}
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black hover:bg-amber-300 transition-all shadow-gold-md"
             >
-              <MessageCircle className="h-4 w-4" />
-              <span>WhatsApp</span>
-            </a>
+              <Zap className="h-4 w-4 fill-black" />
+              <span>Buy Now</span>
+            </button>
           </div>
 
           {/* Availability / Delivery Note */}
           <div className="flex items-center gap-2 text-xs text-zinc-400 pt-1">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>
-              Custom tailored to order. Island-wide delivery or Akuressa atelier fitting available.
-            </span>
+            <span>In stock. Orders delivered within 3-4 working days.</span>
           </div>
         </div>
       </div>
