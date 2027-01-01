@@ -66,13 +66,14 @@ Customer collection and custom dress orders with delivery, payment slip, and mea
 - `assigned_artisan` (e.g. `Celoura Akuressa Atelier`)
 - Measurement fields: `bust`, `waist`, `hip`, `shoulder`, `armhole`, `sleeve_length`, `blouse_length`, `lehenga_waist`, `lehenga_length`, `unit`
 
-### 4. `appointments`
-In-person fitting appointments at the Akuressa atelier:
+### 4. `reviews`
+Customer reviews and ratings for designs:
 - `id` (BIGSERIAL PRIMARY KEY)
-- `name`, `phone`, `email`
-- `visit_date`, `time_slot`, `service_interest`, `notes`
-- `status` (`Pending`, `Confirmed`, `Completed`, `Cancelled`)
-- `created_at` (TIMESTAMP)
+- `customer_name`, `customer_email`
+- `design_id`, `design_title`, `garment_category`
+- `rating` (INTEGER, default `5`)
+- `review_title`, `comment`
+- `location`, `verified_purchase`, `created_at`
 
 ---
 

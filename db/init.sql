@@ -99,21 +99,10 @@ ALTER TABLE IF EXISTS public.orders
     ADD COLUMN IF NOT EXISTS payment_slip TEXT,
     ADD COLUMN IF NOT EXISTS payment_slip_name VARCHAR(255);
 
--- 4. APPOINTMENTS TABLE (In-Person Atelier Consultations)
-CREATE TABLE IF NOT EXISTS public.appointments (
-    id BIGSERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    phone VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    visit_date DATE NOT NULL,
-    time_slot VARCHAR(50) NOT NULL,
-    service_interest VARCHAR(255),
-    notes VARCHAR(1000),
-    status VARCHAR(50) DEFAULT 'Pending', -- Pending, Confirmed, Completed, Cancelled
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
+-- Remove unused appointments table if it exists in an existing database
+DROP TABLE IF EXISTS public.appointments;
 
--- 5. REVIEWS & RATINGS TABLE
+-- 4. REVIEWS & RATINGS TABLE
 CREATE TABLE IF NOT EXISTS public.reviews (
     id BIGSERIAL PRIMARY KEY,
     customer_name VARCHAR(255) NOT NULL,
